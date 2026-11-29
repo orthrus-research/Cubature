@@ -58,10 +58,8 @@ public final class LabDeliveryTrace {
         Map<String,Integer> nativeBits=new LinkedHashMap<>();
         nativeBits.put("dummy",1);nativeBits.put("skipped",2);nativeBits.put("dirty",4);
         nativeBits.put("resident",8);nativeBits.put("empty",16);out.put("nativeOutstandingBits",nativeBits);
-        Map<String,Integer> dhBits=new LinkedHashMap<>();
-        dhBits.put("enabled",1);dhBits.put("canRender",2);dhBits.put("gpuUploadComplete",4);out.put("dhSelectionBits",dhBits);
         out.put("scope","Single-world dedicated lab process; monotonic clock local to JVM. Native coordinates are cubes. "
-            +"DH token is packed section position; x/y/z unused. Packet token is coordinate fingerprint, not globally unique. "
+            +"Packet token is coordinate fingerprint, not globally unique. "
             +"Renderer object/task identities are process-local; revision IDs and physical presentation are unavailable.");
         return out;
     }

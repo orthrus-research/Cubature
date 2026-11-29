@@ -456,13 +456,6 @@ public abstract class MixinChunk_Cubes {
     //                 setBlockState
     // ==============================================
 
-    @Inject(method = "setBlockState", at = @At("RETURN"))
-    private void notifyDistantCubicEdit(BlockPos pos, IBlockState state, CallbackInfoReturnable<IBlockState> result) {
-        if (isColumn && result.getReturnValue()!=null) {
-            io.github.opencubicchunks.cubicchunks.core.compat.distanthorizons.DistantHorizonsCompat.columnChanged((Chunk)(Object)this);
-        }
-    }
-
     @Inject(method = "setBlockState", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/chunk/storage/ExtendedBlockStorage;set"
             + "(IIILnet/minecraft/block/state/IBlockState;)V", shift = At.Shift.AFTER))
     private void onEBSSet_setBlockState_setOpacity(BlockPos pos, IBlockState state, CallbackInfoReturnable<IBlockState> cir) {

@@ -169,7 +169,6 @@ public class PacketCubeBlockChange implements IMessage {
                 }
             }
             cube.getTileEntityMap().values().forEach(TileEntity::updateContainingBlockInfo);
-            io.github.opencubicchunks.cubicchunks.core.compat.distanthorizons.DistantHorizonsCompat.columnChanged(cube.getColumn());
         }
     }
 }

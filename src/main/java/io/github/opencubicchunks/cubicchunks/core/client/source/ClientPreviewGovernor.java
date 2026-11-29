@@ -27,17 +27,16 @@ import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 
 /**
- * How many client preview jobs may run at once: the counterpart of the server's
- * {@code PreviewGovernor}, with the client's frames as its first signal and, in single player, the
- * integrated server's ticks as its second. Updated once a second.
+ * How many client preview jobs may run at once, with the client's frames as its first signal and,
+ * in single player, the integrated server's ticks as its second. Updated once a second.
  *
  * <p>It halves the permits, never below one, when jobs ran and the frames' tail is over the frame
- * budget or the server's tick tail is over the server pool's own limit. It adds one when a job
+ * budget or the server's tick tail is over its limit. It adds one when a job
  * waited for a permit, the last change has settled, and both tails are under their raise marks.
  */
 final class ClientPreviewGovernor {
 
-    /** The server pool's figures: a tick tail at or over 45 ms cuts, under 40 ms may raise. */
+    /** The server's tick tail: at or over 45 ms cuts, under 40 ms may raise. */
     static final double CUT_TICK_MS = 45, RAISE_TICK_MS = 40;
     static final int CUT_TICKS = 20, RAISE_TICKS = 40;
     /** Frames looked at: about a second at 120 frames a second, two at 60. */

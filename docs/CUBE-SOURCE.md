@@ -380,7 +380,7 @@ count is a parameter.
   handful of cubes near the box's edge, none deeper than four cubes (Verification);
 - anything of cubes outside the box, which the client may hold too;
 - that a renderer has built what arrived: that is the renderer's own queue;
-- anything of entities, block entities' contents, or Distant Horizons' level of detail;
+- anything of entities or block entities' contents;
 - that it will stay settled: the next change ends it.
 
 ## 7. Threads
@@ -511,7 +511,7 @@ borrowed from the integrated server keeps that server's own build pool.
   transfer (request, bounded chunks under a bandwidth cap, checksum, kept across sessions
   by identity) is an optimisation for fast links, not a requirement.
 - **Server tiles as the fallback of last resort**, for a withheld seed or a declining
-  factory: the server pool samples and sends tiles, as it does for Distant Horizons today.
+  factory: the server samples the preview and sends tiles.
 
 ### Sampling threads
 
@@ -607,8 +607,8 @@ long surfaceVersion(int columnX, int columnZ);
 returns how many block columns were answered from loaded cubes.
 
 - **Ground** is the highest block that blocks movement and is not liquid, not a log
-  (`BlockLog`) and not plant matter: the materials leaves, plants, vine, cactus and gourd,
-  the set the Distant Horizons integration files as leaves. Planks, glass and ice are ground.
+  (`BlockLog`) and not plant matter: the materials leaves, plants, vine, cactus and gourd.
+  Planks, glass and ice are ground.
   Under a tree the ground is the soil; at an overhang it is the top of the overhang.
 - **Liquid** is the highest liquid block above that ground, or `NO_SURFACE` when there is
   none.
@@ -661,8 +661,6 @@ edits reads `EMPTY` again and a cube with any block, a plant included, reads `HA
 It costs one cube look-up. The default answers `NOT_LOADED`.
 
 ## 9. What changes in Cubature
-
-Adding the source is additive: the Distant Horizons integration is unaffected by it.
 
 Cubature has no integration of its own with the game's chunk renderer in cubic worlds. A
 client draws a cubic world through a renderer that takes over the game's chunk system there
@@ -768,8 +766,8 @@ Each has a proposed answer. None is settled until it is implemented and measured
 Terrain preview (section 8): whether an identity should refuse or only warn when nothing
 but biome colours differ; the store's granularity, whole world or per continent; whether a
 dedicated server should bake its regional data at world creation; and whether the
-seed-withheld mode, which costs the server what Distant Horizons costs it today, is worth
-keeping.
+seed-withheld mode, which would cost the server the preview sampling of every client, is
+worth keeping.
 
 1. **What a copy costs.** Copies are shared between snapshots per cube version (section
    2). The time and memory of one copy are not measured.

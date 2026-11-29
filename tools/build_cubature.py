@@ -20,7 +20,6 @@ Examples (from the Cubature checkout or anywhere):
   python tools/build_cubature.py --workspace ../Riven --freeze candidate-01
 """
 
-from fetch_build_inputs import fetch_all
 from lab_files import sha
 import argparse
 import json
@@ -197,8 +196,6 @@ def main():
     local = workspace_settings(workspace)
     environment = os.environ.copy()
     environment["JAVA_HOME"] = str(Path(local["java25"]).parent.parent)
-    # Cubature's own compile-only inputs (cleanroom/build-inputs.json), never another checkout's.
-    fetch_all()
     java26_home = Path(local["java26"]).parent.parent
     installations = f"-Porg.gradle.java.installations.paths={java26_home}"
     if args.no_daemon:

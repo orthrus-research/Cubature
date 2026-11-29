@@ -22,9 +22,7 @@ import net.minecraft.world.WorldServer;
 /**
  * Generates ordinary lit cubes in a fresh owned world; never evaluates terrain independently. Optionally
  * ({@code cubiclab.pregenFullHeight}) every cube from the world's bottom to its top rather than the lab band;
- * optionally ({@code cubiclab.pregenDhFeed}) each column, once all its cubes are lit and population can no longer
- * reach it, handed to Distant Horizons' server level, waiting while DH's update backlog is long and draining it before
- * the result; and ({@code cubiclab.pregenAhead}) the next columns' cubes scheduled on Cubature's generation workers
+ * and optionally ({@code cubiclab.pregenAhead}) the next columns' cubes scheduled on Cubature's generation workers
  * while this thread lights the current one. Scheduling changes timing only.
  */
 final class LabPregenerator {
@@ -33,11 +31,9 @@ final class LabPregenerator {
   final CubeProviderServer provider;
   final String id, inputs;
   final int originX, originZ, width, height, minY, maxY, limit, initialPosition;
-  final int batchColumns, tickBudgetMillis, aheadColumns, dhBacklog, flushBatches;
+  final int batchColumns, tickBudgetMillis, aheadColumns, flushBatches;
   final List<Map<String, Object>> unflushed = new ArrayList<>();
   int nextFirst;
-  final boolean dhFeed;
-  long dhFed, dhWaits, drainSince;
   final LabPregenJournal journal;
   final List<Map<String, Object>> rows = new ArrayList<>();
   int position;
@@ -73,8 +69,6 @@ final class LabPregenerator {
     tickBudgetMillis = integerProperty("cubiclab.pregenTickMillis", 1000, 50, 2000);
     aheadColumns = integerProperty("cubiclab.pregenAhead", 0, 0, 64);
     flushBatches = integerProperty("cubiclab.pregenFlushBatches", 1, 1, 16);
-    dhBacklog = integerProperty("cubiclab.pregenDhBacklog", 2048, 64, 65536);
-    dhFeed = Boolean.parseBoolean(System.getProperty("cubiclab.pregenDhFeed", "false"));
     boolean fullHeight = Boolean.parseBoolean(System.getProperty("cubiclab.pregenFullHeight", "false"));
     world = server.getWorld(0);
     if (!((ICubicWorld) world).isCubicWorld()
@@ -95,9 +89,6 @@ final class LabPregenerator {
     }
     minY = fullHeight ? worldMinY : LabJob.BAND_MIN_Y;
     maxY = fullHeight ? worldMaxY : LabJob.BAND_MAX_Y;
-    if (dhFeed && !io.github.opencubicchunks.cubicchunks.core.compat.distanthorizons.DistantHorizonsCompat.hasServerIntegration()) {
-      throw new IllegalArgumentException("Pregeneration with the DH feed requires Distant Horizons on the server");
-    }
     Path output = server.getFile("cubiclab-pregeneration").toPath().resolve(id);
     Map<String, Object> definition = new LinkedHashMap<>();
     definition.put("schema", 1);
@@ -111,7 +102,6 @@ final class LabPregenerator {
     definition.put("generatorOptions", world.getWorldInfo().getGeneratorOptions());
     definition.put("minY", minY);
     definition.put("maxYExclusive", maxY);
-    if (dhFeed) definition.put("distantHorizonsFeed", "each lit column handed to DH's server level, backlog drained");
     definition.put("inputsSha256", inputs);
     journal =
         new LabPregenJournal(
@@ -128,14 +118,13 @@ final class LabPregenerator {
     session.put("tickBudgetMillis", tickBudgetMillis);
     session.put("aheadColumns", aheadColumns);
     session.put("flushBatches", flushBatches);
-    session.put("dhBacklogLimit", dhBacklog);
     session.put("horizontalViewDistance", 12);
     session.put("verticalViewDistance", 12);
     session.put(
         "scope",
         "Native LIGHT requirement, all allocated cubes saved and writer-flushed before each"
             + " checkpoint. Neighbor halos may extend beyond the target. No player-view or"
-            + " whole-map DH coverage claim.");
+            + " whole-map coverage claim.");
     LabData.write(output.resolve("session-" + UUID.randomUUID() + ".json"), session);
   }
 
@@ -157,11 +146,6 @@ final class LabPregenerator {
     do {
       if (position >= width * height || position - initialPosition >= limit) {
         commit(true);
-        if (dhFeed && dhPending() > 0 && (drainSince == 0 || System.nanoTime() - drainSince < 300_000_000_000L)) {
-          if (drainSince == 0) drainSince = System.nanoTime();
-          dhWaits++;
-          return; // DH turns the last columns into LOD data before the result, for up to 5 minutes
-        }
         done = true;
         message(
             "CUBICLAB_PREGEN_RESULT id="
@@ -171,13 +155,8 @@ final class LabPregenerator {
                 + " total="
                 + width * height
                 + " complete="
-                + (position == width * height)
-                + (dhFeed ? " dhFed=" + dhFed + " dhPending=" + dhPending() : ""));
+                + (position == width * height));
         return;
-      }
-      if (dhFeed && dhPending() > dhBacklog) {
-        dhWaits++;
-        return; // DH works off-thread; the next tick continues
       }
       if (aheadColumns > 0) schedule();
       if (world.getSaveHandler().getWorldDirectory().getUsableSpace() < 30L * 1024 * 1024 * 1024) {
@@ -198,13 +177,6 @@ final class LabPregenerator {
               "Native cube did not reach LIGHT at " + x + "," + cy + "," + z);
         }
         cube.markDirty();
-        if (dhFeed && cy == (maxY >> 4) - 1) {
-          if (!io.github.opencubicchunks.cubicchunks.core.compat.distanthorizons.DistantHorizonsCompat.feedServerColumnNow(
-              (net.minecraft.world.chunk.Chunk) cube.getColumn())) {
-            throw new IllegalStateException("Distant Horizons refused the column at " + x + "," + z);
-          }
-          dhFed++;
-        }
       }
       generationNanos += System.nanoTime() - started;
       Map<String, Object> row = new LinkedHashMap<>();
@@ -215,10 +187,6 @@ final class LabPregenerator {
       position++;
       if (rows.size() >= batchColumns) commit(false);
     } while (System.nanoTime() < deadline);
-  }
-
-  private static int dhPending() {
-    return io.github.opencubicchunks.cubicchunks.core.compat.distanthorizons.DistantHorizonsCompat.pendingServerUpdates();
   }
 
   /**
@@ -251,11 +219,6 @@ final class LabPregenerator {
       data.put("generationNanos", generationNanos);
       data.put("saveNanos", System.nanoTime() - started);
       data.put("loadedCubesAfterGc", provider.getLoadedCubeCount());
-      if (dhFeed) {
-        data.put("dhFed", dhFed);
-        data.put("dhPending", dhPending());
-        data.put("dhWaitTicks", dhWaits);
-      }
       data.put(
           "heapUsedBytes", Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory());
       data.put("rows", new ArrayList<>(rows));

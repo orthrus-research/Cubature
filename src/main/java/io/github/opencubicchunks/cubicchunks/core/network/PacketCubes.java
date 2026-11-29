@@ -289,8 +289,6 @@ public class PacketCubes implements IMessage {
                 io.github.opencubicchunks.cubicchunks.core.client.source.ClientCubeSource.INSTANCE.cubeLoaded(cube);
                 cube.markForRenderUpdate();
             });
-            for (Cube cube:cubes) if(cube!=null)
-                io.github.opencubicchunks.cubicchunks.core.compat.distanthorizons.DistantHorizonsCompat.columnLoaded(cube.getColumn());
 
             for (int i = 0; i < cubes.size(); i++) {
                 if (cubes.get(i) == null) continue;

@@ -12,28 +12,11 @@
         "conformVisibility": true
     },
     "mixins": [
-        "common.MixinDistantHorizonsLevel",
-        "common.MixinDistantHorizonsLighting",
-        "common.MixinDistantHorizonsUpdates",
-        "common.MixinDistantHorizonsPlan",
-        "common.IDistantHorizonsProvider",
-        "common.MixinDistantHorizonsRequests",
-        "common.MixinDistantHorizonsRequestDetail",
-        "common.MixinDistantHorizonsQueueBackoff",
-        "common.MixinDistantHorizonsNativeFirst",
-        "common.MixinDistantHorizonsServeInOrder",
-        "common.MixinDistantHorizonsFineColumns",
-        "common.MixinDistantHorizonsMaterials",
-        "common.MixinDistantHorizonsPropertyNames",
-        "common.MixinDistantHorizonsNoWorldMessages",
         "common.MixinChunkCache",
         "common.MixinWorld_SlowCollisionCheck"
     ],
     "client": [
         "client.IGuiVideoSettings",
-        "client.MixinDistantHorizonsCullingBounds",
-        "client.MixinDistantHorizonsArrivalTree",
-        "client.MixinDistantHorizonsArrivalRequests",
         "client.MixinChunkCache_Cubic",
         "client.vertviewdist.MixinEntityRenderer"
     ],

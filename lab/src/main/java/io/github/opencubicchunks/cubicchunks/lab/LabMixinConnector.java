@@ -21,7 +21,6 @@ public final class LabMixinConnector implements IMixinConnector {
         ConditionalMixin.of("cubiclab.mixins.json").register();
         ConditionalMixin.of(Boolean.getBoolean("cubiclab.storageDiagnostics"), "cubiclab.storage.mixins.json").register();
         ConditionalMixin.of(delivery, "cubiclab.delivery.mixins.json").register();
-        ConditionalMixin.of(!System.getProperty("cubiclab.lodTrace", "").isEmpty(), "cubiclab.lod.mixins.json").register();
         ConditionalMixin.of(renderDiagnostics || renderReady, "cubiclab.render-task.mixins.json").register();
         ConditionalMixin.of(renderReady, "cubiclab.render-ready.mixins.json").register();
         ConditionalMixin.of(renderDiagnostics, "cubiclab.upload.mixins.json").register();

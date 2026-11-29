@@ -149,7 +149,6 @@ public class PacketCubeSkyLightUpdates implements IMessage {
             if (message.getData() == null) {
                 // this means the EBS was null serverside. So it needs to be null clientside
                 cube.setStorage(Chunk.NULL_BLOCK_STORAGE);
-                io.github.opencubicchunks.cubicchunks.core.compat.distanthorizons.DistantHorizonsCompat.columnLoaded(cube.getColumn());
                 return;
             }
             ExtendedBlockStorage storage = cube.getStorage();
@@ -168,7 +167,6 @@ public class PacketCubeSkyLightUpdates implements IMessage {
                 }
             }
             cube.markForRenderUpdate();
-            io.github.opencubicchunks.cubicchunks.core.compat.distanthorizons.DistantHorizonsCompat.columnLoaded(cube.getColumn());
         }
     }
 }

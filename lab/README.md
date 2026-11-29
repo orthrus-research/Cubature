@@ -73,22 +73,10 @@ only baseline runs.
 | `jfr/` | JFR settings for generation, reload and tail-latency recordings |
 | `profiles/` | Client renderer profiles; the runtime the lab launches is the set's platform (`runtime = "cleanroom"` in `[launch.lab]`) |
 
-`-Dcubiclab.lodTrace=<directory>` (no spaces) streams Distant Horizons LOD stage events from JVM
-start until exit to `lod-client.csv` or `lod-server.csv` there, with a `lod-<side>.json` summary
-rewritten every second (`LabLodTrace`). Its Mixins (`MixinLod*`, `cubiclab.lod.mixins.json`) are
-independently authored read-only observers: they inject at the head or return of DH 3.3.3 methods
-and lambdas by exact name (one, at the quad tree's fallback call), read fields by reflection and
-attach completion callbacks, and change no result. `merge-same` rows count the columns a
-network answer or generated tile replaces that DH last built from finer data, or fills;
-`merge-restore` the replaced ones built from below again; `merge-stamp` downward merges that stamp
-DOWN_SAMPLED over kept columns (`LabLodMerge`); `fallback` rows count parents drawn in place of children that are not all ready,
-and the renderable children they hide (`LabLodFallback`). Every injection is required, so another DH version needs a fresh review. Without a workload
-the rest of the lab stays idle, so a traced instance can be played normally.
-
 `cubiclab preview-survey <id> <minX> <minZ> <size> <footprints> <threads>` samples the overworld
 generator's `ICubicTerrainPreview` over a square window at each listed footprint (comma-separated
-powers of two, in the order given) as Cubature's DH generator does: one column at each cell's integer
-centre, told the cell width, one sampler per 64 x 64-cell tile (`LabPreviewSurvey`). It writes
+powers of two, in the order given): one column at each cell's integer centre, told the cell width,
+one sampler per 64 x 64-cell tile (`LabPreviewSurvey`). It writes
 `cubiclab-surveys/<id>/` in the server directory: per footprint, rasters of the top, ground and water
 tops and the top run's kind, each tile's thread CPU time, and `summary.json`. It places nothing in the
 world; thread names carry the footprint, so a JFR recording separates them.
@@ -143,8 +131,7 @@ the trailing edge one column at a time instead of all at once as a long teleport
 asks for a client render distance of 20 against the server's 12, so that the cubes 13 to 20
 cubes away leave the server while still inside the client's render distance. Play it with
 `--param seed=2485331` and, for 5 seconds at each view, `--jvm client:-Dcubiclab.tourStillTicks=100`
-on `cubature:lab` or `--jvm client:-Driven.captureTicks=100` on Riven's launch (which carries no
-Distant Horizons).
+on `cubature:lab` or `--jvm client:-Driven.captureTicks=100` on Riven's launch.
 
 A tour file is a list of views, or an object with `views` and the view distances the tour
 asks for: `{"viewDistance": {"horizontal": 12, "vertical": 12, "clientRender": 20}, "views":

@@ -21,9 +21,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLongArray;
 
 /**
- * Samples the overworld's {@link ICubicTerrainPreview} over a square window at several footprints exactly as
- * Cubature's DH generator does: one column at each cell's integer centre, told the cell width, one sampler per
- * 64 x 64-cell tile. Footprints run in the given order (coarse first leaves coarse tiles cold, as far tiles are in
+ * Samples the overworld's {@link ICubicTerrainPreview} over a square window at several footprints: one column at each
+ * cell's integer centre, told the cell width, one sampler per 64 x 64-cell tile. Footprints run in the given order (coarse first leaves coarse tiles cold, as far tiles are in
  * game). Per footprint it writes little-endian rasters of the top of the highest non-air run, the top of the highest
  * ground run (not leaves, logs, plants or snow layers), the top of the highest water run, the kind of the topmost run,
  * and each tile's thread CPU time. Diagnostic only: nothing is placed in the world.
@@ -62,14 +61,14 @@ final class LabPreviewSurvey {
 
     void cancel() { cancelled = true; }
 
-    /** DH's 64-cell tile, or one tile across the window when the footprint leaves fewer cells. */
+    /** A 64-cell tile, or one tile across the window when the footprint leaves fewer cells. */
     static int tileCells(int cells) { return Math.min(TILE, cells); }
 
     private void run(ICubicTerrainPreview provider, long seed) {
         Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("schema", 1); summary.put("id", id); summary.put("seed", seed);
         summary.put("minX", minX); summary.put("minZ", minZ); summary.put("size", size); summary.put("threads", threads);
-        summary.put("scope", "Riven's preview sampler at each footprint, sampled as Cubature's DH generator does. Rasters are "
+        summary.put("scope", "Riven's preview sampler at each footprint, one column at each cell's integer centre. Rasters are "
                 + "row-major (z, then x), little-endian; i16 tops are exclusive Y, -32768 where absent. kind: 0 none, 1 ground, "
                 + "2 leaves, 3 log, 4 water, 5 plant or snow layer. tile-cpu.u64 holds each tile's thread CPU nanoseconds.");
         List<Object> passes = new ArrayList<>();
@@ -112,7 +111,6 @@ final class LabPreviewSurvey {
                             if (cancelled) throw new CancellationException("Survey cancelled");
                             for (int x = 0; x < tile; x++) {
                                 int cx = ox * tile + x, cz = oz * tile + z;
-                                // The same integer centre CubicTerrainPreviewGenerator samples.
                                 column.reset();
                                 sampler.sampleColumn(minX + cx * f + f / 2, minZ + cz * f + f / 2, f, column);
                                 int i = cz * cells + cx;

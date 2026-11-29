@@ -52,7 +52,6 @@ public class PacketCubicWorldData implements IMessage {
     private int maxHeight;
     private int minGenerationHeight;
     private int maxGenerationHeight;
-    private boolean terrainPreview;
 
     public PacketCubicWorldData() {
     }
@@ -62,8 +61,6 @@ public class PacketCubicWorldData implements IMessage {
         this.maxHeight = 256;
         if (((ICubicWorld) world).isCubicWorld()) {
             this.isCubicWorld = true;
-            this.terrainPreview=io.github.opencubicchunks.cubicchunks.core.compat.distanthorizons.DistantHorizonsCompat.hasServerIntegration()
-                    && io.github.opencubicchunks.cubicchunks.core.compat.distanthorizons.DistantHorizonsCompat.hasTerrainPreview(world);
             this.minHeight = ((ICubicWorld) world).getMinHeight();
             this.maxHeight = ((ICubicWorld) world).getMaxHeight();
             if (world.getWorldType() instanceof ICubicWorldType) {
@@ -85,8 +82,6 @@ public class PacketCubicWorldData implements IMessage {
         this.maxHeight = buf.readInt();
         this.minGenerationHeight = buf.readInt();
         this.maxGenerationHeight = buf.readInt();
-        // Legacy servers omit the optional capability byte.
-        this.terrainPreview = buf.isReadable() && buf.readBoolean();
     }
 
     @Override
@@ -96,7 +91,6 @@ public class PacketCubicWorldData implements IMessage {
         buf.writeInt(this.maxHeight);
         buf.writeInt(this.minGenerationHeight);
         buf.writeInt(this.maxGenerationHeight);
-        buf.writeBoolean(this.terrainPreview);
     }
 
     public boolean isCubicWorld() {
@@ -123,8 +117,6 @@ public class PacketCubicWorldData implements IMessage {
 
         @Nullable @Override
         public void handleClientMessage(World world, EntityPlayer player, PacketCubicWorldData message, MessageContext ctx) {
-            io.github.opencubicchunks.cubicchunks.core.compat.distanthorizons.DistantHorizonsCompat.setRemotePreview(world,message.terrainPreview);
-            io.github.opencubicchunks.cubicchunks.core.CubicChunks.LOGGER.info("CC/DH remote surface preview capability={}",message.terrainPreview);
             // initialize only if sending packet about cubic world, but not when already initialized
             if (message.isCubicWorld() && !((ICubicWorld) world).isCubicWorld()) {
                 ((ICubicWorldInternal.Client) world).initCubicWorldClient(

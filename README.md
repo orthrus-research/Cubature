@@ -9,9 +9,8 @@
 Cubature is a maintained fork of [CubicChunks](https://github.com/OpenCubicChunks/CubicChunks) for
 Minecraft 1.12.2, developed by Orthrus Research alongside
 [Riven](https://github.com/orthrus-research/Riven). It owns the infrastructure of cubic worlds:
-scheduling, lighting, cube lifetime, storage and delivery to clients, with optional integration
-for the official [Distant Horizons](https://modrinth.com/mod/distanthorizons) release. Riven
-supplies terrain and biome content.
+scheduling, lighting, cube lifetime, storage and delivery to clients, and the cube source that
+client renderers read. Riven supplies terrain and biome content.
 
 Cubature is not an official OpenCubicChunks release and implies no endorsement by its authors.
 
@@ -33,8 +32,9 @@ The fork began at upstream commit `53847757c7998f3541fccc8c9b5d23dd23e4077d`.
 - A delivery scheduler: bounded worker threads generate cubes and prepare columns off the server
   thread for generators that declare concurrent generation, and the server thread installs them
   within a per-tick budget.
-- Optional Distant Horizons integration through Mixins. The Distant Horizons JAR stays the
-  unmodified upstream release, and none of its code is bundled.
+- A cube source for client-side renderers: cube events, versions and immutable snapshots, and
+  the generator's terrain preview built on the client from the seed
+  ([docs/CUBE-SOURCE.md](docs/CUBE-SOURCE.md)).
 
 ## For players and pack makers
 
@@ -57,9 +57,8 @@ have cubes generated off the server thread. It can also take each world's build 
 stays inside the worker budget instead of the JVM's common pool, and prepare its regional plans
 ahead of the players there (`preparationRegionBlocks`, `prepareRegion`,
 `regionalPreparationReachBlocks`). The `deliveryMode` config option selects how cubes
-are unloaded, saved and prefetched, and [docs/DISTANT-HORIZONS.md](docs/DISTANT-HORIZONS.md)
-describes the Distant Horizons adapter, including the preview pool (`previewThreads`) that
-samples distant tiles as fast as the server tick allows.
+are unloaded, saved and prefetched. The server times each phase of its tick and logs a summary a
+minute (`Cubature tick costs`, `TickDiagnostics`).
 
 With concurrent generation active, `NetHandlerPlayServer.setPlayerLocation` into a column that is
 neither loaded nor saved is held, for at most 600 ticks, while the workers prepare that column. The
@@ -78,12 +77,7 @@ Cleanroom, CleanroomGradle and Gradle); run Gradle on the JDK it names (Temurin 
 worktree the folder's `.set` says which revision and `./gradlew build` just works; in a plain clone, clone the Set
 and pass `-Pset.dir=<clone of the Set>`.
 
-The build compiles against the official Distant Horizons 3.3.3 JAR, which is never bundled and is Cubature's own
-input, not the set's. `cleanroom/build-inputs.json` pins it by URL and SHA-256; fetch it first (the build checks it
-against its hash and stops if it is missing or differs):
-
 ```sh
-python tools/fetch_build_inputs.py
 cd cleanroom
 ./gradlew build
 ```
@@ -102,7 +96,6 @@ pass.
 | --- | --- |
 | [MODIFICATIONS.md](MODIFICATIONS.md) | Fork changes and the source and distribution requirements |
 | [docs/cleanroom-port.md](docs/cleanroom-port.md) | Cleanroom and Java support |
-| [docs/DISTANT-HORIZONS.md](docs/DISTANT-HORIZONS.md) | The optional Distant Horizons adapter |
 | [docs/CUBE-SOURCE.md](docs/CUBE-SOURCE.md) | The cube source for client-side renderers |
 | [lab/README.md](lab/README.md) | The optional in-game measurement lab |
 

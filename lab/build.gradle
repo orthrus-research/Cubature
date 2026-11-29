@@ -27,35 +27,11 @@ repositories {
     maven { url = inputRepository; content { includeGroup 'local.cubicchunks' }; metadataSources { artifact() } }
     mavenCentral(); maven { url = 'https://curse.cleanroommc.com' }; maven { url = 'https://maven.cleanroommc.com' }
 }
-// The Mixin annotation processor resolves the Distant Horizons classes the lod and delivery traces target.
-// Same input as cleanroom/build.gradle: the release cleanroom/build-inputs.json pins, fetched into cleanroom/build-inputs
-// by tools/fetch_build_inputs.py and checked against its hash before the lab compiles.
-def buildInputs = file(providers.gradleProperty('cubicBuildInputs').getOrElse('../cleanroom/build-inputs'))
-def verifyBuildInputs = tasks.register('verifyBuildInputs') {
-    def pins = new groovy.json.JsonSlurper().parse(file('../cleanroom/build-inputs.json')).inputs
-        .findAll { it.file.startsWith('DistantHorizons-') }.collectEntries { [(it.file): it.sha256] }
-    def folder = buildInputs
-    inputs.property('pins', pins)
-    doLast {
-        pins.each { name, expected ->
-            def jar = new File(folder, name)
-            if (!jar.isFile()) {
-                throw new GradleException("Missing build input ${jar}: run python tools/fetch_build_inputs.py")
-            }
-            def found = java.security.MessageDigest.getInstance('SHA-256').digest(jar.bytes).encodeHex().toString()
-            if (found != expected) {
-                throw new GradleException("${jar} has SHA-256 ${found}; cleanroom/build-inputs.json pins ${expected}")
-            }
-        }
-    }
-}
 dependencies {
     implementation cleanroom.userdev(cleanroom_version)
     compileOnly deobf("local.cubicchunks:CubicChunks:${inputVersion}")
-    compileOnly deobf(files(new File(buildInputs, 'DistantHorizons-3.3.3-1.12.2-forge.jar')))
     testImplementation 'junit:junit:4.13.2'
 }
-tasks.named('compileJava', JavaCompile) { dependsOn verifyBuildInputs }
 // CleanMix's shadow member mappings, merged by the convention's compile options; the reobf map needs both.
 def mixinMappings = set.mixinMappings()
 tasks.named('reobfJar') {

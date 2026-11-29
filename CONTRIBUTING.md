@@ -13,8 +13,6 @@ This page adds what is specific to Cubature. Report Cubature problems here, not 
 - Upstream authorship, copyright headers and license notices stay intact. Files under the
   Forge-derived asynchronous I/O package keep LGPL-2.1; record changes to them in
   [MODIFICATIONS.md](MODIFICATIONS.md).
-- Distant Horizons is used as the official, unmodified release. Its behavior changes only through
-  Mixins or ASM in Cubature, with the source and license of anything adapted recorded.
 - Worker threads may change when a cube is ready, never what it contains.
 
 ## Checks

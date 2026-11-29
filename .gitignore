@@ -112,5 +112,3 @@ run
 .nb-gradle-properties
 VERSION
 
-# Compile-only inputs fetched by tools/fetch_build_inputs.py
-cleanroom/build-inputs/

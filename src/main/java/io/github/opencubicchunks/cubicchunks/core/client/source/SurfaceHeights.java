@@ -42,8 +42,7 @@ import javax.annotation.Nullable;
  * loaded cubes where they hold a column's surface, from the terrain preview elsewhere.
  *
  * <p>Ground is a block that blocks movement and is neither liquid, a log, nor plant matter (the
- * materials leaves, plants, vine, cactus and gourd, which is what the Distant Horizons integration
- * files as leaves). A height is the Y of the block's top face, the block's Y plus one, as the
+ * materials leaves, plants, vine, cactus and gourd). A height is the Y of the block's top face, the block's Y plus one, as the
  * preview's runs give their tops.
  *
  * <p>Client thread only: the preview's sampler and the cache of its answers are not shared.
