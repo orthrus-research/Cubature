@@ -23,6 +23,7 @@ def key(path, name, separator='='):
 class LaunchStandalone(unittest.TestCase):
     def setUp(self):
         project = tomllib.loads((ROOT / 'project.toml').read_text(encoding='utf-8'))
+        self.project = project
         self.base = project['launch']['standalone']
         self.member = project['launch']['member']
 
@@ -71,6 +72,22 @@ class LaunchStandalone(unittest.TestCase):
         switch = re.search(r'PROPERTY = "([^"]+)"', source).group(1)
         self.assertEqual(tour['client_jvm'], [f'-D{switch}=true'])
         self.assertEqual(tour['captured'], re.search(r'CAPTURED = "([^"]+)"', source).group(1))
+
+    def test_the_shipping_world_is_the_standalone_world_on_g1_with_a_10_gib_heap(self):
+        shipping = dict(self.project['launch']['shipping'])
+        standalone = dict(self.base)
+        profile = shipping.pop('jvm_profile')
+        self.assertEqual(profile['collector'], 'G1')
+        self.assertEqual((profile['initialHeapMiB'], profile['maxHeapMiB']), (10240, 10240))
+        self.assertEqual(profile['arguments'][:3], ['-Xms10G', '-Xmx10G', '-XX:+UseG1GC'])
+        self.assertNotIn('-XX:+UseZGC', profile['arguments'])
+        self.assertEqual(shipping.pop('memory'), '10G')
+        for key in ('summary', 'jvm_args_file'):
+            shipping.pop(key)
+            standalone.pop(key)
+        for key in ('jvm_profile', 'memory'):
+            standalone.pop(key)
+        self.assertEqual(shipping, standalone)
 
     def test_the_refusal_line_is_cubatures(self):
         source = (ROOT / 'src/main/java/io/github/opencubicchunks/cubicchunks/core/client/RendererRequirement.java')

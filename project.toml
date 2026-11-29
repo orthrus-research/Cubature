@@ -95,6 +95,45 @@ vertical = ["server/config/cubicchunks.cfg:I:verticalCubeLoadDistance",
             "client/config/cubicchunks.cfg:I:verticalCubeLoadDistance"]
 client_render = ["client/options.txt:renderDistance"]
 
+# Cubature's shipping world: the standalone world on the JVM profile players run, G1 on a fixed 10 GiB heap with the
+# shipping flags and a G1 log beside each side's game folder (gc.log). A launch that measures the game as it ships
+# starts from it with base = "cubature:shipping". Only the profile, the memory and these words differ from
+# [launch.standalone]; tools/test_launch_standalone.py keeps the rest equal.
+[launch.shipping]
+summary = "Cubature's standalone world on the shipping JVM profile: G1 on a 10 GiB heap"
+runtime = "cleanroom"
+player = "CubicLab"
+overlay = "standalone"
+memory = "10G"
+installer = ["{java}", "-jar", "{installer}", "server", "--dir", "{target}", "--version", "{version}", "--no-gui",
+             "--yes", "--no-provision-java", "--java", "{java}", "--memory", "{memory}"]
+jvm_args_file = "# Shipping profile: same heap and collector on server and client.\n"
+eula = "eula=true\n"
+server = ["{java}", "{jvm}", "{profile}", "-Djava.io.tmpdir={game}/java-tmp", "-Dfile.encoding=UTF-8",
+          "-Djava.awt.headless=true", "@user_jvm_args.txt",
+          "@{game}/libraries/com/cleanroommc/cleanroom/{version}/{args_file}", "nogui"]
+client = ["{java}", "{jvm}", "{profile}", "-Djava.io.tmpdir={game}/java-tmp", "-Dfile.encoding=UTF-8",
+          "--enable-native-access=ALL-UNNAMED", "-Djava.library.path={game}/natives", "-cp", "{classpath}",
+          "{main_class}", "{tweakers}", "--username", "{player}", "--uuid", "{player_uuid}", "--accessToken", "0",
+          "--userType", "legacy", "--versionType", "custom", "--version", "Cleanroom-{version}", "--gameDir", "{game}",
+          "--assetsDir", "{assets}", "--assetIndex", "{asset_index}", "--width", "1280", "--height", "720",
+          "--server", "127.0.0.1", "--port", "{port}"]
+
+# G1 with the shipping flags: 4 MiB regions, a 50 ms pause target and concurrent cycles for System.gc().
+[launch.shipping.jvm_profile]
+name = "g1-ship10"
+collector = "G1"
+initialHeapMiB = 10240
+maxHeapMiB = 10240
+arguments = ["-Xms10G", "-Xmx10G", "-XX:+UseG1GC", "-XX:G1HeapRegionSize=4m", "-XX:MaxGCPauseMillis=50",
+             "-XX:+ExplicitGCInvokesConcurrent", "-Xlog:gc*,gc+heap=debug:file=gc.log:time,uptime,level,tags"]
+
+[launch.shipping.views]
+horizontal = ["server/server.properties:view-distance"]
+vertical = ["server/config/cubicchunks.cfg:I:verticalCubeLoadDistance",
+            "client/config/cubicchunks.cfg:I:verticalCubeLoadDistance"]
+client_render = ["client/options.txt:renderDistance"]
+
 # Cubature's own measurement launch: Cubature and its lab observer on the standalone world, drawn by the game's own
 # renderer (no Quadrature, so the client is told to start without it). Its drivers run tools/cubic_lab.py in a
 # Workbench driver session: Workbench builds the instance and holds the GPU lease, the driver starts the server and
