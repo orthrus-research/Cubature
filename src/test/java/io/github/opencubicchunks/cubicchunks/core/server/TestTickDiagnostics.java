@@ -145,6 +145,45 @@ public class TestTickDiagnostics {
         assertEquals(1, recorder.endTick().tick());
     }
 
+    @Test public void eachLineCoversOnlyTheTicksSinceTheLastAndTheStopGetsTheRest() {
+        try {
+            TickDiagnostics.reset();
+            assertNull(TickDiagnostics.lastWindowLine());
+            for (int i = 0; i < 3; i++) {
+                TickDiagnostics.beginTick();
+                TickDiagnostics.installedCube(false);
+                TickDiagnostics.endTick();
+            }
+            assertEquals(3, TickDiagnostics.takeWindow().length);
+            assertEquals(0, TickDiagnostics.takeWindow().length);
+            for (int i = 0; i < 2; i++) {
+                TickDiagnostics.beginTick();
+                TickDiagnostics.endTick();
+            }
+            String line = TickDiagnostics.lastWindowLine();
+            assertNotNull(line);
+            assertTrue(line, line.startsWith("Cubature tick costs: ticks=2 "));
+            assertTrue(line, line.contains(" installed=0 "));
+            assertTrue(line, line.endsWith(" (at stop)"));
+            assertNull(TickDiagnostics.lastWindowLine());
+            assertEquals(5, TickDiagnostics.recent().length);
+        } finally {
+            TickDiagnostics.reset();
+        }
+    }
+
+    @Test public void aResetStartsAnEmptyWindow() {
+        try {
+            TickDiagnostics.reset();
+            TickDiagnostics.beginTick();
+            TickDiagnostics.endTick();
+            TickDiagnostics.reset();
+            assertEquals(0, TickDiagnostics.takeWindow().length);
+        } finally {
+            TickDiagnostics.reset();
+        }
+    }
+
     private long cost(TickDiagnostics.Sample sample, TickDiagnostics.Phase phase) {
         return sample.phaseNanos()[phase.ordinal()];
     }

@@ -203,6 +203,8 @@ public class CubicChunks {
     /** Before the server saves and closes its worlds: a client sharing a generator stops sampling it. */
     @EventHandler
     public void onServerStopping(net.minecraftforge.fml.common.event.FMLServerStoppingEvent event) {
+        // The server has ticked its last: the ticks since the last tick-cost line get a line of their own.
+        TickDiagnostics.logLastWindow();
         io.github.opencubicchunks.cubicchunks.core.worldgen.SharedTerrainPreviews.withdrawAll();
         if (io.github.opencubicchunks.cubicchunks.core.lighting.LightChecksum.DUMP != null) {
             for (net.minecraft.world.WorldServer world : net.minecraftforge.common.DimensionManager.getWorlds()) {

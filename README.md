@@ -58,7 +58,8 @@ stays inside the worker budget instead of the JVM's common pool, and prepare its
 ahead of the players there (`preparationRegionBlocks`, `prepareRegion`,
 `regionalPreparationReachBlocks`). The `deliveryMode` config option selects how cubes
 are unloaded, saved and prefetched. The server times each phase of its tick and logs a summary a
-minute (`Cubature tick costs`, `TickDiagnostics`).
+minute (`Cubature tick costs`, `TickDiagnostics`), each of the ticks since the last, and one more
+when the server stops, marked `(at stop)`, for the ticks after the last minute's.
 
 With concurrent generation active, `NetHandlerPlayServer.setPlayerLocation` into a column that is
 neither loaded nor saved is held, for at most 600 ticks, while the workers prepare that column. The
