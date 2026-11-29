@@ -125,12 +125,12 @@ class LabSession(SessionFixture):
         self.assertEqual(manifest['viewDistance'], {'horizontal': 12, 'vertical': 12, 'clientRender': 12})
         self.assertEqual(manifest['jvmProfile']['maxHeapMiB'], 8192)
         self.assertEqual(manifest['modHashes']['server'], {'cubature.jar': hashlib.sha256(b'cubature').hexdigest()})
-        manifest['labProperties'] = {'cubiclab.threadCosts': 'true'}
+        manifest['labProperties'] = {'cubiclab.storageDiagnostics': 'true'}
         client = lab_process.argv(manifest, True)
         self.assertEqual(client[:4], [f'{self.jdk}/bin/java', '-Dquadrature.distant=own',
-                                      '-Dcubiclab.threadCosts=true', '-Xmx8G'])
+                                      '-Dcubiclab.storageDiagnostics=true', '-Xmx8G'])
         server = lab_process.argv(manifest, False, recording=self.folder / 'server.jfr')
-        self.assertEqual(server[0:2], [f'{self.jdk}/bin/java', '-Dcubiclab.threadCosts=true'])
+        self.assertEqual(server[0:2], [f'{self.jdk}/bin/java', '-Dcubiclab.storageDiagnostics=true'])
         self.assertTrue(server[2].startswith('-XX:FlightRecorderOptions=repository='))
         self.assertEqual(server[-1], 'nogui')
         self.assertTrue((Path(manifest['server']) / 'java-tmp').is_dir())
@@ -145,14 +145,14 @@ class CubicLabDriver(SessionFixture):
         def run(args, *, load):
             seen['target'], seen['manifest'] = load(args)
             return 0
-        environ = {**self.environ, 'LAB_DRIVER_ARGS': '--property cubiclab.threadCosts=true'}
+        environ = {**self.environ, 'LAB_DRIVER_ARGS': '--property cubiclab.storageDiagnostics=true'}
         with mock.patch.dict(os.environ, environ, clear=True), mock.patch.object(cubic_lab, 'run', run):
             with self.assertRaises(SystemExit) as done:
                 cubic_lab.main(['run'])
         self.assertEqual(done.exception.code, 0)
         self.assertEqual(seen['target'], self.folder)
         self.assertEqual(seen['manifest']['server'], str(self.folder / 'instance/server'))
-        self.assertEqual(seen['manifest']['labProperties'], {'cubiclab.threadCosts': 'true'})
+        self.assertEqual(seen['manifest']['labProperties'], {'cubiclab.storageDiagnostics': 'true'})
         self.assertEqual(json.loads((self.folder / 'lab.json').read_text()), seen['manifest'])
 
     def test_a_session_below_the_baseline_view_distance_is_refused_before_launch(self):

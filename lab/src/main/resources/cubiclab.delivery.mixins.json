@@ -5,6 +5,5 @@
   "refmap": "cubiclab.mixins.refmap.json",
   "compatibilityLevel": "JAVA_25",
   "mixins": ["MixinDeliveryWatcher"],
-  "client": ["MixinDeliveryDhSection"],
   "injectors": {"defaultRequire": 1}
 }
