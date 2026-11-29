@@ -74,6 +74,10 @@ public class PacketDispatcher {
         registerMessage(PacketHeldBoxSent.Handler.class, PacketHeldBoxSent.class);
         registerMessage(PacketCubeLight.Handler.class, PacketCubeLight.class);
         registerMessage(PacketCubeLightChanges.Handler.class, PacketCubeLightChanges.class);
+        registerMessage(PacketFarViewIndex.Handler.class, PacketFarViewIndex.class);
+        registerMessage(PacketFarViewPatch.Handler.class, PacketFarViewPatch.class);
+        registerMessage(PacketFarViewInterest.Handler.class, PacketFarViewInterest.class);
+        registerMessage(PacketFarViewRequest.Handler.class, PacketFarViewRequest.class);
 
     }
 
@@ -95,5 +99,10 @@ public class PacketDispatcher {
      */
     public static void sendTo(IMessage message, EntityPlayerMP player) {
         PacketDispatcher.dispatcher.sendTo(message, player);
+    }
+
+    /** Sends a message from the client to the server it is connected to. Client thread. */
+    public static void sendToServer(IMessage message) {
+        PacketDispatcher.dispatcher.sendToServer(message);
     }
 }

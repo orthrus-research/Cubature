@@ -360,6 +360,16 @@ public interface ICubeSource {
         return null;
     }
 
+    /**
+     * The far view of the attached world (docs/CHANGE-BUS.md, milestone 3): the server's edited far tiles and their
+     * patches, for drawing what players built over the terrain preview. Null when no world is attached, from a server
+     * that offers none, and from a source that has none. Client thread.
+     */
+    @Nullable
+    default io.github.opencubicchunks.cubicchunks.api.farview.IFarView farView() {
+        return null;
+    }
+
     /** Receives one cube position. */
     @FunctionalInterface
     interface CubeVisitor {

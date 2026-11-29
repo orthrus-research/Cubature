@@ -582,3 +582,8 @@ tile. The same day the Cleanroom build began sorting the Mixin compatibility tab
 from a hash map, whose order followed the build machine's file listing, so a commit's JAR is the same
 built on Windows or Linux; and the JAR began carrying `version.properties`, where FML looks for the
 mod's version before it warns and falls back to `mcmod.info`.
+
+On November 28, 2026, the server gained the far-view stream (docs/CHANGE-BUS.md, milestone 3): an index of edited
+cubes kept as runs with the exposure rule, saved with each dimension as `cubature_far_view.bin`, four messages
+registered after the earlier ones (index, interest, request, patch), the client's `IFarView` through
+`ICubeSource.farView()`, the options `farView` and `farViewRadius`, and the tick phase `FAR_VIEW`.

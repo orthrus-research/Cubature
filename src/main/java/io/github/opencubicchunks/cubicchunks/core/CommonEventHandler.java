@@ -45,6 +45,7 @@ import io.github.opencubicchunks.cubicchunks.core.server.PlayerCubeMap;
 import io.github.opencubicchunks.cubicchunks.core.server.chunkio.ICubeIO;
 import io.github.opencubicchunks.cubicchunks.core.world.ICubeProviderInternal;
 import io.github.opencubicchunks.cubicchunks.core.world.WorldSavedCubicChunksData;
+import io.github.opencubicchunks.cubicchunks.core.world.farview.FarViewServer;
 import io.github.opencubicchunks.cubicchunks.core.world.provider.ICubicWorldProvider;
 import io.github.opencubicchunks.cubicchunks.core.worldgen.SharedTerrainPreviews;
 import mcp.MethodsReturnNonnullByDefault;
@@ -62,6 +63,7 @@ import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 
@@ -197,6 +199,22 @@ public class CommonEventHandler {
         if (evt.getEntity() instanceof EntityPlayerMP && ((ICubicWorld) evt.getWorld()).isCubicWorld()) {
             PacketDispatcher.sendTo(new PacketCubicWorldData((WorldServer) evt.getWorld()), (EntityPlayerMP) evt.getEntity());
             offerClientPreview((WorldServer) evt.getWorld(), (EntityPlayerMP) evt.getEntity());
+            FarViewServer.INSTANCE.joined((WorldServer) evt.getWorld(), (EntityPlayerMP) evt.getEntity());
+        }
+    }
+
+    @SubscribeEvent
+    public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent evt) {
+        if (evt.player instanceof EntityPlayerMP) {
+            FarViewServer.INSTANCE.left((EntityPlayerMP) evt.player);
+        }
+    }
+
+    /** The far view's index is saved with its world (docs/CHANGE-BUS.md, milestone 3). */
+    @SubscribeEvent
+    public void onWorldSave(WorldEvent.Save event) {
+        if (!event.getWorld().isRemote) {
+            FarViewServer.INSTANCE.worldSaved(event.getWorld());
         }
     }
 
@@ -250,6 +268,7 @@ public class CommonEventHandler {
         try {
             ICubicWorld world = (ICubicWorld) event.getWorld();
             if (!world.isCubicWorld()) return;
+            FarViewServer.INSTANCE.worldUnloaded(event.getWorld());
 
             try {
                 if (event.getWorld() instanceof WorldServer server && server.getPlayerChunkMap() instanceof PlayerCubeMap map)

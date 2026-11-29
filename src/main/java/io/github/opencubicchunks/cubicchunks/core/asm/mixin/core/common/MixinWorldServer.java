@@ -185,6 +185,7 @@ public abstract class MixinWorldServer extends MixinWorld implements ICubicWorld
             this.spawnArea.update((World) (Object) this);
         }
         cubicchunks$dispatchChanges();
+        io.github.opencubicchunks.cubicchunks.core.world.farview.FarViewServer.INSTANCE.tick((WorldServer) (Object) this);
     }
 
     /** The end of the tick: this tick's block changes become one batch on the change bus. */

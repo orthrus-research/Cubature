@@ -342,6 +342,10 @@ public final class ClientCubeSource implements ICubeSource, IWorldEventListener 
                 follow(current);
             }
         }
+        if (current == null) {
+            ClientFarView.INSTANCE.forget(null);
+        }
+        ClientFarView.INSTANCE.tick();
         if (world != null && io.github.opencubicchunks.cubicchunks.core.lighting.LightChecksum.DUMP != null
                 && world.getTotalWorldTime() % 200 == 0) {
             io.github.opencubicchunks.cubicchunks.core.lighting.LightChecksum.dump("client",
@@ -673,6 +677,12 @@ public final class ClientCubeSource implements ICubeSource, IWorldEventListener 
     @Override
     public ICubicTerrainPreview terrainPreview() {
         return ClientTerrainPreviews.INSTANCE.preview(world);
+    }
+
+    @Nullable
+    @Override
+    public io.github.opencubicchunks.cubicchunks.api.farview.IFarView farView() {
+        return ClientFarView.INSTANCE.of(world);
     }
 
     @Override

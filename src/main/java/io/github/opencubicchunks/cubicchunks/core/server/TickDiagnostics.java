@@ -13,14 +13,16 @@ public final class TickDiagnostics {
      * of the cubes players and tickets keep tickable; TICK_LISTENERS is the time its random-tick
      * listeners take, nested inside it. PLAYER_MAP is the player cube map's own
      * bookkeeping (watcher updates, priority lists, delivery loops) outside its nested phases;
-     * NETWORK runs queued packet handlers and the network tick; TICK_EVENTS runs Forge's server and
+     * FAR_VIEW is the far view's work on the server thread: copying edited cubes and
+     * their surfaces for its worker, and sending its messages (docs/CHANGE-BUS.md, milestone 3). NETWORK runs queued
+     * packet handlers and the network tick; TICK_EVENTS runs Forge's server and
      * world tick events, including any observer listening to them. Only measurement builds charge
      * NETWORK and TICK_EVENTS, by wrapping those vanilla call sites; the mod adds no mixin there, so
      * elsewhere that time is OTHER.
      */
     public enum Phase {
         COLUMN_INSTALL, CUBE_CONSTRUCT, CUBE_POPULATE, CUBE_FIRST_LIGHT, CUBE_TRACK_SURFACE,
-        LIGHT_QUEUE, SEND, PACKET_ENCODE, DH_FEED, UNLOAD_SAVE, ARRIVALS, REGION_PREPARATION,
+        LIGHT_QUEUE, SEND, PACKET_ENCODE, DH_FEED, FAR_VIEW, UNLOAD_SAVE, ARRIVALS, REGION_PREPARATION,
         BLOCK_TICKS, TICK_LISTENERS, PLAYER_MAP, NETWORK, TICK_EVENTS, OTHER
     }
 

@@ -193,6 +193,7 @@ public class CubicChunks {
         GeneratorBuildPool.serverStarting(event.getServer());
         // Before any world is built: every dimension of this server shares the mode.
         ServerDeliveryMode.resolve();
+        io.github.opencubicchunks.cubicchunks.core.world.farview.FarViewServer.INSTANCE.serverStarting(event.getServer());
         SideUtils.runForSide(
                 () -> () -> {
                     IIntegratedServer integratedServer = cast(event.getServer());
@@ -232,6 +233,7 @@ public class CubicChunks {
     @EventHandler
     public void onServerStopped(FMLServerStoppedEvent event) {
         try {
+            io.github.opencubicchunks.cubicchunks.core.world.farview.FarViewServer.INSTANCE.serverStopped();
             GeneratorBuildPool.serverStopped();
         } finally {
             TickDiagnostics.reset();

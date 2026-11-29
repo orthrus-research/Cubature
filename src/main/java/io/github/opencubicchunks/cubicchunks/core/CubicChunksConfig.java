@@ -83,6 +83,16 @@ public class CubicChunksConfig {
             + "snow layers) on the change bus with the cause cubicchunks:natural. Off, they make no journal entries.")
     public static boolean changeCountNaturalTicks = false;
 
+    @Config.Comment("Server: answer clients' far-view requests with the index of edited far tiles and their patches, so a "
+            + "client's distant terrain shows what players built (docs/CHANGE-BUS.md, milestone 3). Off, clients show "
+            + "generation from afar.")
+    public static boolean farView = true;
+
+    @Config.RangeInt(min = 0, max = 1 << 24)
+    @Config.Comment("Server: how far from a player, in blocks, the far view answers: the half-width of the square its index "
+            + "answers cover and of the tiles whose patches it sends.")
+    public static int farViewRadius = 32768;
+
     @Config.RangeInt(min = 1, max = 4096)
     @Config.Comment("Maximum cube+column coordinates processed per periodic autosave tick, per dimension. Explicit saves remain complete.")
     public static int autosaveSnapshotsPerTick = 32;
