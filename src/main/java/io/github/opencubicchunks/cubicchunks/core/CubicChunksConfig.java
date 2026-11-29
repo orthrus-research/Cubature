@@ -95,13 +95,6 @@ public class CubicChunksConfig {
     @Config.Comment("Pause routine autosave snapshots at this pending cube+column count. Explicit saves and unloads retain their data.")
     public static int autosavePendingThreshold = 1024;
 
-    @Config.Comment("Which native columns are handed to Distant Horizons for LOD rebuilding. ALL: every loaded, received or "
-            + "relit column (upstream behaviour). EDITS: only columns whose blocks change; when the generator supplies a "
-            + "terrain preview, DH already holds the generated surface, so unedited columns are not rebuilt. Without a "
-            + "preview provider (or a client whose server has none) received columns are still fed.")
-    public static DistantHorizonsNativeFeed distantHorizonsNativeFeed = DistantHorizonsNativeFeed.ALL;
-
-
     @Config.RangeInt(min = -1, max = 32)
     @Config.RequiresWorldRestart
     @Config.Comment("Worker threads that generate cubes and prepare columns off the server thread, for generators that declare "
@@ -115,14 +108,6 @@ public class CubicChunksConfig {
             + "blocked on a join is replaced up to twice this count; past that, blocked work waits. "
             + "-1: a quarter of the processors, 1 to 4; 0: no pool, so that work runs on the calling thread.")
     public static int generatorBuildThreads = -1;
-
-    @Config.RangeInt(min = -1, max = 16)
-    @Config.RequiresMcRestart
-    @Config.Comment("Threads of the server's Distant Horizons preview pool, which samples cubic preview tiles in place of "
-            + "DH's world generation executor. Its governor lets as many tiles run as keep the server tick within "
-            + "budget (the p95 tick at or under 45 ms), never fewer than one, and none while a native view is behind. "
-            + "-1: a quarter of the processors, 1 to 8; 0: DH's own executor, paced by DH's server health check.")
-    public static int previewThreads = -1;
 
     @Config.Comment("Server: send a joining client the world seed with the rest of what it needs to build the "
             + "generator's terrain preview itself, so the server does no preview work for it. Off: the seed stays on "
@@ -168,18 +153,6 @@ public class CubicChunksConfig {
             + "long, it halves how many jobs run at once, never below one; it adds one back at a time while frames "
             + "stay under four fifths of it. 25 keeps 40 frames a second.")
     public static int clientPreviewFrameBudgetMs = 25;
-
-    @Config.Comment("A cubic world's Distant Horizons arrival plan (LOD-DELIVERY step 5). Client: order requests by when "
-            + "the player reaches each section, coarse detail first, and hold back sections the native view covers or "
-            + "will cover before their data could arrive; the detail that goes first follows how the coarse sections "
-            + "arrive. Server: start preview tiles in the order their requests arrived. Off: DH's nearest-first order.")
-    public static boolean distantHorizonsArrivalPlan = true;
-
-    @Config.Comment("A cubic world's Distant Horizons merge keeps LOD columns built from finer data: a coarse preview answer "
-            + "fills a section's empty columns but does not replace columns DH downsampled from finer preview tiles, so "
-            + "terrain already shown at full detail keeps it at coarser levels. Off: DH's rule, where the answer's "
-            + "coarse cells replace them.")
-    public static boolean distantHorizonsKeepFineColumns = true;
 
     @Config.RangeInt(min = 0, max = 65536)
     @Config.Comment("Blocks around each player within which a generator's regional plans (ICubeGenerator.prepareRegion) "
@@ -602,11 +575,6 @@ public class CubicChunksConfig {
 
         /** Cubes ahead of moving players are prepared. */
         public boolean prefetch() { return this == PREFETCH; }
-    }
-
-    public enum DistantHorizonsNativeFeed {
-        ALL,
-        EDITS
     }
 
     public enum ForceCCMode {

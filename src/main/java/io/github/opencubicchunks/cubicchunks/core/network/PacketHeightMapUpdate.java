@@ -145,7 +145,6 @@ public class PacketHeightMapUpdate implements IMessage {
             }
             io.github.opencubicchunks.cubicchunks.core.client.source.ClientCubeSource.INSTANCE
                     .heightsChanged(world, columnX, columnZ);
-            io.github.opencubicchunks.cubicchunks.core.compat.distanthorizons.DistantHorizonsCompat.columnLoaded(column);
         }
     }
 }

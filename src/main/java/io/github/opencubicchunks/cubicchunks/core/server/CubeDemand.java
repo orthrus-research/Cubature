@@ -16,14 +16,8 @@ public interface CubeDemand {
 
     /**
      * Whether more than one face of the native view, {@code (2 x view + 1)^2} cubes, waits to generate or to be sent:
-     * a join or a teleport. Native delivery comes first, so meanwhile neither regional preparation nor a Distant
-     * Horizons preview tile starts. Updated each tick; other threads may read it.
+     * a join or a teleport. Native delivery comes first, so meanwhile regional preparation does not start. Updated
+     * each tick; other threads may read it.
      */
     boolean nativeBehind();
-
-    /**
-     * While the native view is behind, each player's view, four ints a player: its block x and z, and the view's
-     * bottom block Y and exclusive top. Otherwise empty. Updated each tick; other threads may read it.
-     */
-    int[] nativeViews();
 }

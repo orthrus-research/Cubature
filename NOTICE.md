@@ -5,56 +5,6 @@ copyright (c) 2026 Orthrus Research. Existing component terms below remain
 in force; Riven's NRR license does not replace them. See `MODIFICATIONS.md`
 for modification dates, scope and corresponding-source instructions.
 
-The separately installed Distant Horizons dependency retains its own
-licenses. Its notice and license texts are included under
-`META-INF/licenses/distanthorizons/` in supported builds. No DH implementation
-is currently bundled into Cubature.
-
-## Distant Horizons queue retry patch
-
-`MixinDistantHorizonsQueueBackoff.java`, copyright (c) 2026 Orthrus Research,
-is licensed under LGPL-3.0-only. This source-level runtime integration targets
-DH 3.3.3's `ChunkUpdateQueueManager` and retains its queue and dispatch code.
-The LGPL-3.0 and accompanying GPL-3.0 texts are packaged under
-`META-INF/licenses/distanthorizons/`. This explicit exception takes precedence
-over the MIT default below; Riven's NRR license does not cover it.
-
-## Distant Horizons native-first admission patch
-
-`MixinDistantHorizonsNativeFirst.java`, copyright (c) 2026 Orthrus Research,
-is licensed under LGPL-3.0-only. This source-level runtime integration targets
-DH 3.3.3's `WorldGenerationQueue`: it reports the generator busy while
-Cubature's native view is behind or while Cubature's preview pool admits no
-more tiles, and retains DH's queue, selection and generation code. The LGPL-3.0 and accompanying GPL-3.0 texts are packaged under
-`META-INF/licenses/distanthorizons/`. This explicit exception takes precedence
-over the MIT default below; Riven's NRR license does not cover it.
-
-## Distant Horizons arrival plan patches
-
-`MixinDistantHorizonsArrivalTree.java`, `MixinDistantHorizonsArrivalRequests.java`
-and `MixinDistantHorizonsServeInOrder.java`, copyright (c) 2026 Orthrus
-Research, are licensed under LGPL-3.0-only. These source-level runtime
-integrations target DH 3.3.3's client `LodQuadTree` and
-`AbstractFullDataNetworkRequestQueue`, where they set the order of a cubic
-world's section requests, hold back and cancel unsent ones, bound how many are
-in flight and end an idle queueing thread, and its server
-`WorldGenerationQueue`, where they start preview tiles in request order. They
-retain DH's tree, queue, request, network and generation code. The LGPL-3.0
-and accompanying GPL-3.0 texts are packaged under
-`META-INF/licenses/distanthorizons/`. This explicit exception takes precedence
-over the MIT default below; Riven's NRR license does not cover it.
-
-## Distant Horizons no-world message patch
-
-`MixinDistantHorizonsNoWorldMessages.java`, copyright (c) 2026 Orthrus
-Research, is licensed under LGPL-3.0-only. This source-level runtime
-integration targets DH 3.3.3's 1.12.2 `ForgePluginPacketSender$MessageWrapper`:
-it leaves a message received with no DH world loaded undecoded, and retains
-DH's message registry, decoding and handler code. The LGPL-3.0 and
-accompanying GPL-3.0 texts are packaged under
-`META-INF/licenses/distanthorizons/`. This explicit exception takes precedence
-over the MIT default below; Riven's NRR license does not cover it.
-
 ## Async chunk loading
 The asynchronous chunk loading executor code in `io.github.opencubicchunks.cubicchunks.core.server.chunkio.async.forge` is based on parts of
 [MinecraftForge](https://github.com/MinecraftForge/MinecraftForge) and licensed under the

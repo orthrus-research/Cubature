@@ -153,9 +153,6 @@ public class CubicChunks {
     @EventHandler
     public void init(FMLInitializationEvent event) {
         MinecraftForge.EVENT_BUS.register(new CommonEventHandler());
-        if (Loader.isModLoaded("distanthorizons")) {
-            io.github.opencubicchunks.cubicchunks.core.compat.distanthorizons.DistantHorizonsServer.init();
-        }
         SideUtils.runForClient(() -> () -> MinecraftForge.EVENT_BUS.register(new ClientEventHandler()));
         SideUtils.runForClient(() -> () -> {
             io.github.opencubicchunks.cubicchunks.core.client.source.ClientCubeSource source =
@@ -167,11 +164,6 @@ public class CubicChunks {
                         new io.github.opencubicchunks.cubicchunks.core.client.source.CubeSourceCheck();
                 MinecraftForge.EVENT_BUS.register(check);
                 source.setListener(check);
-            }
-        });
-        SideUtils.runForClient(() -> () -> {
-            if (Loader.isModLoaded("distanthorizons")) {
-                io.github.opencubicchunks.cubicchunks.core.compat.distanthorizons.DistantHorizonsClient.init();
             }
         });
         PacketDispatcher.registerPackets();
@@ -236,9 +228,6 @@ public class CubicChunks {
         } finally {
             TickDiagnostics.reset();
             ServerDeliveryMode.clear();
-            if (Loader.isModLoaded("distanthorizons")) {
-                io.github.opencubicchunks.cubicchunks.core.compat.distanthorizons.DistantHorizonsServer.serverStopped();
-            }
         }
     }
 

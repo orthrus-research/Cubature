@@ -53,32 +53,8 @@ configurations {
     embeddedLibraries
     implementation.extendsFrom(embeddedLibraries)
 }
-// Distant Horizons is a compile-only input, never bundled: the release build-inputs.json pins, which
-// tools/fetch_build_inputs.py downloads into build-inputs (-PcubicBuildInputs names another folder). It is checked
-// against its pinned hash before anything compiles against it.
-def buildInputPins = new groovy.json.JsonSlurper().parse(file('build-inputs.json')).inputs
-def buildInputs = file(providers.gradleProperty('cubicBuildInputs').getOrElse('build-inputs'))
-def verifyBuildInputs = tasks.register('verifyBuildInputs') {
-    def pins = buildInputPins.collectEntries { [(it.file): it.sha256] }
-    def folder = buildInputs
-    inputs.property('pins', pins)
-    doLast {
-        pins.each { name, expected ->
-            def jar = new File(folder, name)
-            if (!jar.isFile()) {
-                throw new GradleException("Missing build input ${jar}: run python tools/fetch_build_inputs.py")
-            }
-            def found = java.security.MessageDigest.getInstance('SHA-256').digest(jar.bytes).encodeHex().toString()
-            if (found != expected) {
-                throw new GradleException("${jar} has SHA-256 ${found}; build-inputs.json pins ${expected}")
-            }
-        }
-    }
-}
 dependencies {
     implementation cleanroom.userdev(cleanroom_version)
-    // DH stays upstream on disk; Cubature supplies optional runtime transformations.
-    compileOnly deobf(files(new File(buildInputs, 'DistantHorizons-3.3.3-1.12.2-forge.jar')))
     buildSupportCompileOnly 'com.google.code.findbugs:jsr305:3.0.2'
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
     compileOnly sourceSets.buildSupport.output
@@ -105,7 +81,7 @@ tasks.register('verifyEmbeddedLibraries') {
         assert digest == '9b4d0f3c6dcb26694f7d347e2ddd4166d76db98f2c9df0dd500add2fd8aa71cd': 'RegionLib artifact differs from the verified maintainer publication'
     }
 }
-tasks.named('compileJava') { dependsOn tasks.named('verifyEmbeddedLibraries'), verifyBuildInputs }
+tasks.named('compileJava') { dependsOn tasks.named('verifyEmbeddedLibraries') }
 // FML reads a mod's version from @Mod, then from version.properties, and warns before it falls back to mcmod.info.
 // The version is the build's, so it goes in version.properties rather than in a source constant.
 def versionProperties = tasks.register('versionProperties') {

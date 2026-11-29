@@ -39,9 +39,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import javax.annotation.Nullable;
 
 /**
- * The client's pool for sampling the terrain preview (docs/CUBE-SOURCE.md, section 5): the
- * counterpart of the server's {@code PreviewPool}. Its threads exist while a preview is attached:
- * they start with the first job and stop when the preview is withdrawn or replaced, so none
+ * The client's pool for sampling the terrain preview (docs/CUBE-SOURCE.md, section 5). Its threads
+ * exist while a preview is attached: they start with the first job and stop when the preview is withdrawn or replaced, so none
  * outlives a world. Each thread keeps one sampler of the attached preview. As many jobs run at once
  * as the governor's permits allow.
  */

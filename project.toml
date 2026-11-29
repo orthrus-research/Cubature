@@ -4,7 +4,7 @@
 # starts the game. [launch.standalone] below is the world a launch of another project starts from, and [launch.lab]
 # the lab's own measurement launch, whose drivers start the game in a Workbench session.
 schema = 1
-gate = ["inputs", "cleanroom", "lab", "tools"]
+gate = ["cleanroom", "lab", "tools"]
 
 [project]
 name = "cubature"
@@ -23,13 +23,8 @@ file = "cleanroom/build/*/libs/Cubature-*-sources.jar"
 check = "lab"
 file = "lab/build/*/libs/cubicchunks-lab-*-cleanroom.jar"
 
-[checks.inputs]
-description = "Fetch the compile-only build inputs (Distant Horizons 3.3.3), checked by SHA-256"
-steps = [{ name = "fetch", run = ["{python}", "-B", "tools/fetch_build_inputs.py"] }]
-
 [checks.cleanroom]
 description = "Build Cubature and run its focused regressions on the set's Java"
-needs = ["inputs"]
 locks = ["gradle"]
 memory = 6
 steps = [

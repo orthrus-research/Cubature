@@ -93,8 +93,6 @@ changed nothing, and the column's dirtying, staging removal and surface notifica
 A missing cube that a generator classifies EMPTY is installed as an all-air cube on the server
 thread without a worker task or primer, marked modified as a generated cube is; a worker task
 already running for it is retired, and its late result is dropped.
-The client's Distant Horizons native capture loop counts, per pass, its visits, debounced and
-already-updating columns, copies, submissions and exit reason, in its existing periodic log.
 Cubes to generate, send and add players to are ordered visible-first: the 5 x 5 x 5 cubes around
 each player, then cubes inside their column's surface band (or with no known band), then cubes
 between a player's level and the band, then the rest, each class by distance. A hidden cube that
@@ -124,8 +122,7 @@ delivery experiments; the default remains 1024 complete cubes per packet.
 On October 23, 2026, a delivery scheduler was added: bounded worker threads generate cubes and
 prepare columns off the server thread for generators that declare concurrent generation
 (`concurrentGenerationThreads`, `concurrentGenerationQueue`, `concurrentGenerationTickMillis`),
-a `deliveryMode` option selects the opt-in delivery stages, the storage writer lock is fair,
-and `distantHorizonsNativeFeed` can limit DH rebuilds to edited columns.
+a `deliveryMode` option selects the opt-in delivery stages, and the storage writer lock is fair.
 On October 29, 2026, `deliveryMode` became the only delivery input: it is read when the server
 starts and shared by every dimension, the `incrementalMaintenance` option and the
 `cubature.deliveryExperiment` system property were removed, and `maintenanceUnloadsPerTick`
@@ -221,16 +218,20 @@ Original copyright and license notices remain in the covered source.
 
 ## Distant Horizons
 
-The optional adapter targets official DH 3.3.3 for Minecraft 1.12.2/Forge.
-Cubature changes selected DH classes at runtime while leaving the separate
-upstream JAR unchanged on disk. The current build does not bundle DH's
-implementation. Its source identities, license texts and dependency notice
-are under `cleanroom/licenses/distanthorizons/`.
-
-Copied or adapted DH implementation, including a future port of historical
-patches, must retain its applicable terms and undergo a combination-license
-review. Runtime patching is not an exemption. Do not apply this fork's MIT
-default or Riven's NRR license indiscriminately to DH-derived code.
+From October 12 to November 28, 2026, Cubature carried an optional integration with the official
+Distant Horizons 3.3.3 release for Minecraft 1.12.2, applied at runtime through Mixins: its levels
+were given a cubic world's bounds and light, fed snapshots of received, relit and edited columns,
+and given distant tiles sampled from the generator's terrain preview on a server pool of Cubature's
+own; a cubic world's requests followed an arrival plan, finer columns were kept from coarse answers,
+and several of its queues and messages were patched (those patches under LGPL-3.0-only terms). On
+November 28, 2026 it was removed with `core/compat/distanthorizons`, the `MixinDistantHorizons*`
+Mixins of the selectable configuration, the server's preview pool and its governor, the options
+`distantHorizonsNativeFeed`, `previewThreads`, `distantHorizonsArrivalPlan` and
+`distantHorizonsKeepFineColumns`, the server-tick phase of its native feed, the world message's
+preview capability byte, the license texts it needed, the build's Distant Horizons input and the
+lab's traces of it: Quadrature draws distant terrain itself from the cube source and the terrain
+preview, and Distant Horizons is not supported beside it. The generator's terrain preview
+(`ICubicTerrainPreview`) and the client's preview pool are unchanged.
 
 ## Celeritas and Demonica
 
@@ -286,62 +287,6 @@ any column whose height still differs. Edits of 64 or more blocks in a cube rese
 which already relit from the old heights.
 
 ## Source and distribution
-
-On October 19, 2026, `MixinDistantHorizonsQueueBackoff` added a requested 2 ms
-park after DH 3.3.3 requeues an update because debounce or executor availability
-prevents dispatch, provided its pre-update queue has no work. The three retry
-sites are required injection matches. Successful dispatch, queue contents,
-250 ms debounce, priorities and cancellation remain upstream-owned. The park
-preserves the interrupt flag; OS scheduling can extend the requested delay.
-The patch file carries LGPL-3.0-only terms and its matching source is included
-in the sources JAR. No DH class is replaced on disk.
-
-On October 30, 2026, `MixinDistantHorizonsNativeFirst` made DH 3.3.3's
-`WorldGenerationQueue.isGeneratorBusy` report the generator busy while
-Cubature's preview generator holds new tiles: while more than one face of the
-world's native view waits to generate or be sent (`CubeDemand.nativeBehind`,
-the rule regional preparation already used), no preview tile starts. Tiles
-running finish; DH's selection, generation and delivery are unchanged. It is a
-required match, carries LGPL-3.0-only terms, and its source is in the sources
-JAR. The same day Cubature's own `PreviewPool` (`previewThreads`, by default a
-quarter of the processors, 1 to 8) began sampling cubic preview tiles in place
-of DH's world generation executor, so DH's server health pause no longer stops
-them. Its governor sets how many run from the server's ticks (the p95 tick at
-or under 45 ms, never fewer than one tile), and the same Mixin admits at most
-its permits plus one tile. `previewThreads=0` keeps DH's executor.
-
-On October 31, 2026, `MixinDistantHorizonsArrivalTree`,
-`MixinDistantHorizonsArrivalRequests` and `MixinDistantHorizonsServeInOrder`
-gave a cubic world Cubature's arrival plan (`distantHorizonsArrivalPlan`, on by
-default). On the client, DH 3.3.3's quad tree hands its missing sections to the
-request queue in the plan's order (by when the player reaches them, coarse
-detail first) and leaves out sections the native view covers or will cover
-before their data could arrive; the request queue sends the plan's choice,
-cancels unsent requests the plan now holds back (DH's tree keeps them missing)
-and keeps in flight only what the server answers in about 3 s; and the tree's
-queueing thread ends after half a second without queueing, so DH's next update
-finds the sections wanted then. On the server, `WorldGenerationQueue` starts
-the waiting tile whose request arrived first. All are required matches, carry
-LGPL-3.0-only terms, and their sources are in the sources JAR. DH's request
-limits, network protocol, propagation, persistence and rendering are unchanged.
-
-On November 1, 2026, `MixinDistantHorizonsNoWorldMessages` made DH 3.3.3's
-1.12.2 plugin channel leave a received message undecoded while no DH world is
-loaded. A dedicated server closes DH's world at `FMLServerStoppingEvent`,
-before it disconnects its players, and full-data requests arriving then failed
-DH's world assertion on the Netty thread and cut the connection. DH's handler
-already skips a wrapper without a message. It is a required match, carries
-LGPL-3.0-only terms, and its source is in the sources JAR.
-
-On November 5, 2026, `MixinDistantHorizonsPropertyNames` made DH 3.3.3's
-`BlockStateWrapper` serialize a property value by its name from its property
-where its class inherits Object's `toString` (class name and hash code), so
-modded values without one (GregTech's ore `stone_type`, whose hash code mixes
-in an identity hash) are stable across JVMs and starts. Every other value keeps
-its `toString`, so strings that were already stable stay byte for byte the
-same. DH 3.3.3 matches a stored string against this same method's output for
-each of the block's states when it deserializes. It is a required match,
-carries LGPL-3.0-only terms, and its source is in the sources JAR.
 
 On November 5, 2026, the background storage writer began gathering saves for
 `storageGatherMillis` (250 ms by default; 0 writes at once) before a round
@@ -488,8 +433,8 @@ late is told from one that never ends.
 Both supported builds include `NOTICE.md`, this file, the upstream MIT text,
 the full LGPL-2.1 text and component notices in binary and matching sources
 JARs. The sources JAR includes the mod and API Java sources. It is not by
-itself the complete buildable repository or a source archive for separately
-installed DH, Minecraft, Cleanroom or every external library.
+itself the complete buildable repository or a source archive for Minecraft,
+Cleanroom or every external library.
 
 Build with the supported `cleanroom/` project as described in
 `docs/cleanroom-port.md`. This repository is the complete modified source of
@@ -570,10 +515,7 @@ cave tour none parted. On that tour, on fresh instances with the same client, su
 server-thread cost was 41.8 microseconds a cube against 50.3 before it; the other install phases
 were the same within a few percent.
 
-On November 22, 2026, the Distant Horizons preview generator lights water at any level, flowing
-water included, as source water, and draws another fluid or a state that gives light without its own
-light, naming each such state once in the log. Before, one such state threw and DH lost the whole
-tile. The same day the Cleanroom build began sorting the Mixin compatibility table CleanMix writes
+On November 22, 2026, the Cleanroom build began sorting the Mixin compatibility table CleanMix writes
 from a hash map, whose order followed the build machine's file listing, so a commit's JAR is the same
 built on Windows or Linux; and the JAR began carrying `version.properties`, where FML looks for the
 mod's version before it warns and falls back to `mcmod.info`.
