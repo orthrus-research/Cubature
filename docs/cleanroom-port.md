@@ -36,10 +36,10 @@ not bundle that shim, Minecraft classes, or Mixin. Soft-interface bridges
 preserve the public CubicChunks names while vanilla methods are remapped;
 the overloaded pathfinding injection now identifies its exact target.
 
-## Java 25 watchdog
+## Watchdog without `Thread.stop()`
 
 The vanilla compatibility generator's watchdog previously called
-`Thread.stop()`, which throws on Java 25. It now records one diagnostic per
+`Thread.stop()`, which throws on Java 20 and later, so on Java 26. It now records one diagnostic per
 active nested generation operation and keeps at most 32 recent stack
 samples. Reports remain available to Minecraft's crash-report callable.
 The watchdog does not stop or
@@ -53,8 +53,8 @@ qualified by Riven's generation tests.
 ## Build validation
 
 The source-built remapped artifact passes the focused async-completion,
-hash-distribution and watchdog tests on Java 25 and 26. Build checks
-also verify Java 25 bytecode, the seven mixin configurations and
+hash-distribution and watchdog tests on Java 26, the set's. Build checks
+also verify Java 26 bytecode (`verifyReobfJar`), the seven mixin configurations and
 generated refmaps, public API naming, library checksums and packaging.
 The original LaunchWrapper-based upstream test suite is not part of this
 new test task and has not passed here.
@@ -86,9 +86,10 @@ exists to port.
 ## Native validation
 
 The port was first validated natively on Cleanroom 0.6.13-alpha with Temurin 25.0.3, using
-Riven as the generator:
+Riven as the generator. That record predates the move to the set's platform; Cubature now builds
+and tests on Java 26 only:
 
-| Check | Cleanroom / Java 25 |
+| Check | Cleanroom 0.6.13-alpha / Temurin 25.0.3 (first validation) |
 | --- | --- |
 | Source build and focused regressions | Pass |
 | Native generation and restart | Pass |

@@ -25,7 +25,7 @@ load as CubicChunks worlds, but no release yet promises compatibility guarantees
 The fork began at upstream commit `53847757c7998f3541fccc8c9b5d23dd23e4077d`.
 [MODIFICATIONS.md](MODIFICATIONS.md) records its changes; in summary:
 
-- Cleanroom support and modern Java (development on JDK 25; the tested runtime is Java 26). The
+- Cleanroom support and modern Java: built and tested on Java 26, the set's platform. The
   Forge 14.23.5.2860 / Java 8 fallback was retired on October 30, 2026.
 - Asynchronous load completion with clear ownership; persistence, storage-recovery, lighting and
   scheduled-tick fixes.

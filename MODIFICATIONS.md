@@ -159,9 +159,9 @@ or no band when required data is missing. EMPTY certifies that generation into a
 produces only Minecraft air and no 3D biomes, including decorations rooted in neighbouring columns.
 Saved data, population and normal cube lifecycle work remain authoritative.
 The same day the Forge 14.23.5.2860 / Java 8 fallback build was retired: Cubature builds for
-Cleanroom only, as Java 25 bytecode tested on Java 26. `ICubeGenerator` also gained
-`preparationRegionBlocks` and `prepareRegion`: each world prepares its generator's regional plans
-ahead of the players on the build pool (`RegionalPreparation`), within
+Cleanroom only; it now compiles to Java 26 bytecode and tests on Java 26, the set's platform.
+`ICubeGenerator` also gained `preparationRegionBlocks` and `prepareRegion`: each world prepares its
+generator's regional plans ahead of the players on the build pool (`RegionalPreparation`), within
 `regionalPreparationReachBlocks`, nearest by time to reach first. Regions within the native view
 run up to the pool's size; those beyond run under `PreparationGovernor`, which reads CPU
 contention rather than tick time alone. Ordinary preparation waits while more than one face of the
