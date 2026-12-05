@@ -42,7 +42,7 @@ public final class TickDiagnostics {
     private static final int CAPACITY = 1200;
     private static final Recorder RECORDER = new Recorder(System::nanoTime);
     private static final Sample[] RECENT = new Sample[CAPACITY];
-    private static int retained, next;
+    private static int retained, next, sinceLine;
     @Nullable private static volatile Observer observer;
     @Nullable private static volatile Sample latest;
     private static long loggedAt;
@@ -61,7 +61,7 @@ public final class TickDiagnostics {
     public static synchronized void reset() {
         RECORDER.reset();
         Arrays.fill(RECENT, null);
-        retained = next = 0;
+        retained = next = sinceLine = 0;
         latest = null;
         loggedAt = 0;
     }
@@ -81,6 +81,7 @@ public final class TickDiagnostics {
             RECENT[next] = sample;
             next = (next + 1) % CAPACITY;
             retained = Math.min(CAPACITY, retained + 1);
+            sinceLine++;
             latest = sample;
         }
         Observer current = observer;
@@ -88,8 +89,30 @@ public final class TickDiagnostics {
         if (loggedAt == 0) loggedAt = sample.endedNanos();
         if (sample.endedNanos() - loggedAt >= 60_000_000_000L) {
             loggedAt = sample.endedNanos();
-            CubicChunks.LOGGER.info("Cubature tick costs: {}", summary(recent()));
+            CubicChunks.LOGGER.info("Cubature tick costs: {}", summary(takeWindow()));
         }
+    }
+
+    /**
+     * When the server stops: one more line for the ticks since the last one, so the time between the last minute's
+     * line and the stop is counted too. Marked "(at stop)"; nothing is logged when no tick ended since the last line.
+     */
+    public static void logLastWindow() {
+        String line = lastWindowLine();
+        if (line != null) CubicChunks.LOGGER.info(line);
+    }
+
+    @Nullable static String lastWindowLine() {
+        Sample[] window = takeWindow();
+        return window.length == 0 ? null : "Cubature tick costs: " + summary(window) + " (at stop)";
+    }
+
+    /** The ticks since the last line, oldest first, and starts the next window: lines never share a tick. */
+    static synchronized Sample[] takeWindow() {
+        Sample[] all = recent();
+        int count = Math.min(sinceLine, all.length);
+        sinceLine = 0;
+        return Arrays.copyOfRange(all, all.length - count, all.length);
     }
 
     public static void enter(Phase phase) { RECORDER.enter(phase); }
