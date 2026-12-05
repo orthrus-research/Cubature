@@ -22,6 +22,7 @@ file = "cleanroom/build/*/libs/Cubature-*-sources.jar"
 [artifacts.lab-observer]
 check = "lab"
 file = "lab/build/*/libs/cubicchunks-lab-*-cleanroom.jar"
+mod_id = "cubiclab"  # its JAR carries no mcmod.info; this is CubicLab's @Mod id, for the Set's one-build-per-mod check
 
 [checks.cleanroom]
 description = "Build Cubature and run its focused regressions on the set's Java"
