@@ -1,0 +1,6 @@
+# The libraries both projects build with, in one place.
+[libraries]
+jsr305 = "com.google.code.findbugs:jsr305:3.0.2"
+junit = "junit:junit:4.13.2"
+# A timestamped publication on its maintainer's Maven; verifyEmbeddedLibraries checks the file's SHA-256.
+regionlib = "io.github.opencubicchunks:regionlib:0.78.0-20210527.114505-2"

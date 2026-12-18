@@ -1,0 +1,25 @@
+{
+    "required": false,
+    "package": "io.github.opencubicchunks.cubicchunks.core.asm.mixin.noncritical",
+    "refmap": "cubicchunks.mixins.refmap.json",
+    "compatibilityLevel": "JAVA_25",
+    "minVersion": "0.8",
+    "mixinextras": {"minVersion": "0.5.6"},
+    "overwrites": {
+        "conformVisibility": true
+    },
+    "mixins": [
+        "common.command.MixinCommandBase",
+        "common.command.MixinCommandFill",
+        "common.command.MixinCommandsHeightLimits",
+        "common.command.MixinCommandTeleport",
+        "common.command.MixinCommandTP",
+        "common.MixinBlockPistonBase_HeightFix",
+        "common.MixinTileEntityBeacon"
+    ],
+    "client": [
+        "client.MixinGuiOverlayDebug",
+        "client.MixinViewFrustum_VertViewDistance"
+    ],
+    "server": []
+}

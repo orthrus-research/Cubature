@@ -1,0 +1,394 @@
+# The maintainers' gate manifest, read by Workbench, the tool they land changes with. You do not need it to build:
+# ./gradlew build is the public build (README, "Building from source"), and each check below is one command you
+# can run from a clone. Together the gate is ./gradlew build plus the tool tests.
+#   cleanroom    ./gradlew :build                    Cubature, its focused regressions and the JAR checks
+#   lab          ./gradlew :lab:build                the measurement lab against that build
+#   dev-release  ./gradlew :build -PcubicDevBuild    the DEV build the in-dev release ships (outside the gate)
+#   tools        python -B -m unittest discover -s tools -p "test_*.py"
+# Workbench runs them from a clean clone with the set's Gradle and JDKs ({gradle}), with {python} the environment made
+# from tools/requirements.txt. No check starts the game. The [launch.*] tables below are Workbench's game launches:
+# [launch.standalone] is the world a launch of another project starts from, and [launch.lab] the lab's own
+# measurement launch, whose drivers start the game in a Workbench session.
+schema = 1
+gate = ["cleanroom", "lab", "tools"]
+
+[project]
+name = "cubature"
+python = ["tools/requirements.txt"]
+
+# What its builds make, kept by Workbench with their SHA-256 once the check passes; consumers take these bytes.
+[artifacts.mod]
+check = "cleanroom"
+file = "build/libs/cubature-[0-9]*[!sp].jar"
+
+[artifacts.sources]
+check = "cleanroom"
+file = "build/libs/cubature-[0-9]*-sources.jar"
+
+[artifacts.lab-observer]
+check = "lab"
+file = "lab/build/libs/cubature-lab-[0-9]*[!sp].jar"
+mod_id = "cubiclab"  # its JAR carries no mcmod.info; this is CubicLab's @Mod id, for the Set's one-build-per-mod check
+
+# The in-dev release's JAR: the same build with -PcubicDevBuild, so the version and the name carry -DEV. It is its own
+# check, outside the gate, so the Set's cubature artifact above stays the plain build.
+[artifacts.dev-release]
+check = "dev-release"
+file = "build/libs/cubature-[0-9]*-DEV.jar"
+
+[checks.cleanroom]
+description = "Build Cubature and run its focused regressions on the set's Java"
+locks = ["gradle"]
+memory = 6
+steps = [
+  { name = "gradle", run = ["{gradle}", ":build", "--console=plain"] },
+]
+
+[checks.dev-release]
+description = "Build the DEV build (-PcubicDevBuild) that the in-dev release ships, with its regressions and JAR checks"
+locks = ["gradle"]
+memory = 6
+steps = [
+  { name = "gradle", run = ["{gradle}", ":build", "-PcubicDevBuild", "--console=plain"] },
+]
+
+[checks.lab]
+description = "Build the measurement lab against this build and run its checks"
+needs = ["cleanroom"]
+locks = ["gradle"]
+memory = 6
+steps = [
+  { name = "gradle", run = ["{gradle}", ":lab:build", "--console=plain"] },
+]
+
+[checks.tools]
+description = "Every Python tool test, under {python}: the environment made from tools/requirements.txt"
+inputs = ["tools/*.py", "tools/requirements.txt", "project.toml", "launch/**",
+          "src/main/java/io/github/opencubicchunks/cubicchunks/core/client/RendererRequirement.java",
+          "lab/src/main/java/io/github/opencubicchunks/cubicchunks/lab/LabTourClient.java"]
+steps = [
+  { name = "unittest", run = ["{python}", "-B", "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py"] },
+]
+
+# Cubature's standalone world, the base a launch starts from with base = "cubature:standalone": a local creative
+# server on 127.0.0.1 and one offline client, with the JVM profile and view distance of tools/lab_profiles.py.
+# Workbench's lab reads it at the commit the set names for Cubature, with the launch/standalone folder at that commit:
+# its both/, server/ and client/ files are laid into the instance's sides, with {port}, {seed}, {player} and
+# {player_uuid} filled in. A launched product's own changes are its configure script, never this table.
+# tools/test_launch_standalone.py keeps it equal to the tools.
+[launch.standalone]
+summary = "Cubature's standalone world: a local creative server on 127.0.0.1 and one offline client"
+runtime = "cleanroom"
+player = "CubicLab"
+overlay = "standalone"
+memory = "8G"
+# The runtime's installer, run on the launch's JDK into the server folder.
+installer = ["{java}", "-jar", "{installer}", "server", "--dir", "{target}", "--version", "{version}", "--no-gui",
+             "--yes", "--no-provision-java", "--java", "{java}", "--memory", "{memory}"]
+# The installer's argument file is read after the command line, so the profile goes there too, under this line.
+jvm_args_file = "# Owned lab profile: same heap and collector on server and client.\n"
+# Written only when the machine's owner accepts the Minecraft EULA ([lab] eula).
+eula = "eula=true\n"
+# {jvm} is the launch's JVM arguments for the side, {profile} the JVM profile's, {tweakers} the runtime's tweakers.
+server = ["{java}", "{jvm}", "{profile}", "-Djava.io.tmpdir={game}/java-tmp", "-Dfile.encoding=UTF-8",
+          "-Djava.awt.headless=true", "@user_jvm_args.txt",
+          "@{game}/libraries/com/cleanroommc/cleanroom/{version}/{args_file}", "nogui"]
+client = ["{java}", "{jvm}", "{profile}", "-Djava.io.tmpdir={game}/java-tmp", "-Dfile.encoding=UTF-8",
+          "--enable-native-access=ALL-UNNAMED", "-Djava.library.path={game}/natives", "-cp", "{classpath}",
+          "{main_class}", "{tweakers}", "--username", "{player}", "--uuid", "{player_uuid}", "--accessToken", "0",
+          "--userType", "legacy", "--versionType", "custom", "--version", "Cleanroom-{version}", "--gameDir", "{game}",
+          "--assetsDir", "{assets}", "--assetIndex", "{asset_index}", "--width", "1280", "--height", "720",
+          "--server", "127.0.0.1", "--port", "{port}"]
+
+# The lab's zgc-fixed profile (lab_profiles.DEFAULT_VARIANT): ZGC on a fixed 8 GiB heap, the same on server and client.
+[launch.standalone.jvm_profile]
+name = "zgc-fixed"
+collector = "ZGC"
+initialHeapMiB = 8192
+maxHeapMiB = 8192
+arguments = ["-Xms8192M", "-Xmx8G", "-XX:+UseZGC"]
+
+# A session's view distances (lab.run view=...; the baseline of 12 is in the overlay's files): each key sets these
+# <side>/<file>:<key> lines.
+[launch.standalone.views]
+horizontal = ["server/server.properties:view-distance"]
+vertical = ["server/config/cubicchunks.cfg:I:verticalCubeLoadDistance",
+            "client/config/cubicchunks.cfg:I:verticalCubeLoadDistance"]
+client_render = ["client/options.txt:renderDistance"]
+
+# Cubature's shipping world: the standalone world on the JVM profile players run, G1 on a fixed 10 GiB heap with the
+# shipping flags and a G1 log beside each side's game folder (gc.log). A launch that measures the game as it ships
+# starts from it with base = "cubature:shipping". Only the profile, the memory and these words differ from
+# [launch.standalone]; tools/test_launch_standalone.py keeps the rest equal.
+[launch.shipping]
+summary = "Cubature's standalone world on the shipping JVM profile: G1 on a 10 GiB heap"
+runtime = "cleanroom"
+player = "CubicLab"
+overlay = "standalone"
+memory = "10G"
+installer = ["{java}", "-jar", "{installer}", "server", "--dir", "{target}", "--version", "{version}", "--no-gui",
+             "--yes", "--no-provision-java", "--java", "{java}", "--memory", "{memory}"]
+jvm_args_file = "# Shipping profile: same heap and collector on server and client.\n"
+eula = "eula=true\n"
+server = ["{java}", "{jvm}", "{profile}", "-Djava.io.tmpdir={game}/java-tmp", "-Dfile.encoding=UTF-8",
+          "-Djava.awt.headless=true", "@user_jvm_args.txt",
+          "@{game}/libraries/com/cleanroommc/cleanroom/{version}/{args_file}", "nogui"]
+client = ["{java}", "{jvm}", "{profile}", "-Djava.io.tmpdir={game}/java-tmp", "-Dfile.encoding=UTF-8",
+          "--enable-native-access=ALL-UNNAMED", "-Djava.library.path={game}/natives", "-cp", "{classpath}",
+          "{main_class}", "{tweakers}", "--username", "{player}", "--uuid", "{player_uuid}", "--accessToken", "0",
+          "--userType", "legacy", "--versionType", "custom", "--version", "Cleanroom-{version}", "--gameDir", "{game}",
+          "--assetsDir", "{assets}", "--assetIndex", "{asset_index}", "--width", "1280", "--height", "720",
+          "--server", "127.0.0.1", "--port", "{port}"]
+
+# G1 with the shipping flags: 4 MiB regions, a 50 ms pause target and concurrent cycles for System.gc().
+[launch.shipping.jvm_profile]
+name = "g1-ship10"
+collector = "G1"
+initialHeapMiB = 10240
+maxHeapMiB = 10240
+arguments = ["-Xms10G", "-Xmx10G", "-XX:+UseG1GC", "-XX:G1HeapRegionSize=4m", "-XX:MaxGCPauseMillis=50",
+             "-XX:+ExplicitGCInvokesConcurrent", "-Xlog:gc*,gc+heap=debug:file=gc.log:time,uptime,level,tags"]
+
+[launch.shipping.views]
+horizontal = ["server/server.properties:view-distance"]
+vertical = ["server/config/cubicchunks.cfg:I:verticalCubeLoadDistance",
+            "client/config/cubicchunks.cfg:I:verticalCubeLoadDistance"]
+client_render = ["client/options.txt:renderDistance"]
+
+# Cubature's own measurement launch: Cubature and its lab observer on the standalone world, drawn by the game's own
+# renderer (no Quadrature, so the client is told to start without it). Its drivers run tools/cubic_lab.py in a
+# Workbench driver session: Workbench builds the instance and holds the GPU lease, the driver starts the server and
+# client from the instance's receipt and keeps their results in the session folder (wb play cubature:lab --driver run).
+# A driver's further options go in LAB_DRIVER_ARGS, for example "--workload <file> --scenarios full-view,idle".
+[launch.lab]
+members = ["cubature:mod@both", "cubature:lab-observer@both"]
+runtime = "cleanroom"
+base = "cubature:standalone"
+jvm = { client = ["-Dcubature.clientWithoutRenderer=true"] }
+
+[launch.lab.params]
+seed = 8675309
+
+# How a Workbench tour session plays this launch (wb play cubature:lab --tour <file>): the server moves the player to
+# each view, and the lab observer's tour client (-Dcubiclab.tour=true, lab/.../LabTourClient.java) takes a screenshot
+# once the player has held still and the view has settled, then prints the line the session waits for.
+[launch.lab.tour]
+setup = ["gamerule spawnRadius 0", "gamerule doDaylightCycle false", "time set 6000", "weather clear 1000000"]
+client_jvm = ["-Dcubiclab.tour=true"]
+captured = "CUBICLAB_TOUR_CAPTURED"
+
+[launch.lab.drivers.run]
+summary = "tools/cubic_lab.py run: the lab's scenarios on a fresh copy of the instance"
+command = ["{python}", "{root}/tools/cubic_lab.py", "run"]
+cwd = "{root}"
+
+[launch.lab.drivers.storage-crash]
+summary = "tools/cubic_lab.py storage-crash: an owned server killed at a storage boundary, then recovered (LAB_DRIVER_ARGS names --crash-boundary)"
+command = ["{python}", "{root}/tools/cubic_lab.py", "storage-crash", "--storage-diagnostics"]
+cwd = "{root}"
+
+# The registry caps proof: Cubature, its lab observer, whose id filler (lab/.../lab/ids) registers filler blocks and
+# items until its probes land above the loader's own caps, and ModularUI, which rewrites a stack's count inside the
+# packet method Cubature widens the stack's id in. Its drivers run tools/id_caps_proof.py, which starts a dedicated
+# server and a client that joins it over a socket, since a local connection runs no packet writer
+# (wb play cubature:ids --driver gate --desktop hidden).
+# A refusal driver whose stage starts no client declares that the game refuses to start: Workbench settles it ok when
+# no window of the client was seen and the stage printed its own pass line, and it runs only with --desktop hidden.
+# refusal-format joins a client under a running server after its refused starts, so a window is seen and it does not.
+# start-low, exclusion-cubic and config-fixed start only a dedicated server and no client: each declares that, and
+# settles ok, with --desktop hidden, when no window of the client was seen and the stage printed its own pass line.
+[launch.ids]
+members = ["cubature:mod@both", "cubature:lab-observer@both", "modularui@both"]
+runtime = "cleanroom"
+base = "cubature:standalone"
+jvm = { client = ["-Dcubature.clientWithoutRenderer=true"] }
+
+[launch.ids.params]
+seed = 8675309
+
+[launch.ids.drivers.gate]
+summary = "tools/id_caps_proof.py gate: the caps mixin reaches GameData before it initialises, on server and client"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "gate"]
+cwd = "{root}"
+
+[launch.ids.drivers.proof]
+summary = "tools/id_caps_proof.py proof: high-id blocks and items through every path, with a restart and a second join"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "proof"]
+cwd = "{root}"
+
+[launch.ids.drivers.top]
+summary = "tools/id_caps_proof.py top: the proof again with both registries full, the last block at id 65,535 and the last item at 65,534"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "top"]
+cwd = "{root}"
+
+[launch.ids.drivers.refusal]
+summary = "tools/id_caps_proof.py refusal: a world that is not cubic refuses the start with every dimension named, once a block id passes 4,095"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "refusal"]
+cwd = "{root}"
+expect = "refused"
+refusal = '^CUBICLAB_IDS_RESULT stage=refusal PASS$'
+
+[launch.ids.drivers.refusal-excluded]
+summary = "tools/id_caps_proof.py refusal-excluded: registered dimensions the configuration excludes refuse the start at the first world, all named, once a block id passes 4,095"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "refusal-excluded"]
+cwd = "{root}"
+expect = "refused"
+refusal = '^CUBICLAB_IDS_RESULT stage=refusal-excluded PASS$'
+
+[launch.ids.drivers.refusal-saved]
+summary = "tools/id_caps_proof.py refusal-saved: a dimension saved as not cubic refuses a later start with block ids above 4,095, read from its folder without opening it"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "refusal-saved"]
+cwd = "{root}"
+expect = "refused"
+refusal = '^CUBICLAB_IDS_RESULT stage=refusal-saved PASS$'
+
+[launch.ids.drivers.refusal-world]
+summary = "tools/id_caps_proof.py refusal-world: a saved world that is not cubic refuses a later start with block ids above 4,095, every dimension named for the world and not for its saved state"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "refusal-world"]
+cwd = "{root}"
+expect = "refused"
+refusal = '^CUBICLAB_IDS_RESULT stage=refusal-world PASS$'
+
+[launch.ids.drivers.refusal-late]
+summary = "tools/id_caps_proof.py refusal-late: an excluded dimension registered while the overworld opens refuses the start as it opens, and the overworld is saved whole"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "refusal-late"]
+cwd = "{root}"
+expect = "refused"
+refusal = '^CUBICLAB_IDS_RESULT stage=refusal-late PASS$'
+
+[launch.ids.drivers.refusal-started]
+summary = "tools/id_caps_proof.py refusal-started: an excluded dimension registered at the server's starting event stops the server once it has started, and its worlds are saved whole"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "refusal-started"]
+cwd = "{root}"
+expect = "refused"
+refusal = '^CUBICLAB_IDS_RESULT stage=refusal-started PASS$'
+
+[launch.ids.drivers.refusal-quiet]
+summary = "tools/id_caps_proof.py refusal-quiet: a world made during the start without the capabilities event refuses the start as it loads, and the overworld is saved"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "refusal-quiet"]
+cwd = "{root}"
+expect = "refused"
+refusal = '^CUBICLAB_IDS_RESULT stage=refusal-quiet PASS$'
+
+[launch.ids.drivers.exclusion-cubic]
+summary = "tools/id_caps_proof.py exclusion-cubic: an excluded dimension that opens cubic all the same does not refuse the start, by ALWAYS, by a save made cubic and by a cubic generator"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "exclusion-cubic"]
+cwd = "{root}"
+expect = "server"
+pass = '^CUBICLAB_IDS_RESULT stage=exclusion-cubic PASS$'
+
+[launch.ids.drivers.runtime]
+summary = "tools/id_caps_proof.py runtime: under a running server, operators are warned of a dimension that would not be cubic, it is unloaded once empty, and a player found in it is moved out"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "runtime"]
+cwd = "{root}"
+
+[launch.ids.drivers.config-fixed]
+summary = "tools/id_caps_proof.py config-fixed: while a server runs, config set refuses the three settings that decide which dimensions are cubic, a reload keeps them, and the next start reads the file afresh"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "config-fixed"]
+cwd = "{root}"
+expect = "server"
+pass = '^CUBICLAB_IDS_RESULT stage=config-fixed PASS$'
+
+[launch.ids.drivers.refusal-format]
+summary = "tools/id_caps_proof.py refusal-format: a dimension saved in a format this build does not open refuses a start before anything is written, and under a running server is kept shut while the server goes on"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "refusal-format"]
+cwd = "{root}"
+
+[launch.ids.drivers.refusal-cubes]
+summary = "tools/id_caps_proof.py refusal-cubes: an overworld whose record names a cube format newer than this build reads, or a storage format it does not know, refuses a start before anything is written"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "refusal-cubes"]
+cwd = "{root}"
+expect = "refused"
+refusal = '^CUBICLAB_IDS_RESULT stage=refusal-cubes PASS$'
+
+[launch.ids.drivers.start-low]
+summary = "tools/id_caps_proof.py start-low: the same registered and excluded dimension with no block id above 4,095: the server starts"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "start-low"]
+cwd = "{root}"
+expect = "server"
+pass = '^CUBICLAB_IDS_RESULT stage=start-low PASS$'
+
+[launch.ids.drivers.travel]
+summary = "tools/id_caps_proof.py travel: a dimension that is not cubic and opens while the server runs: travel into it is refused and the server goes on"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "travel"]
+cwd = "{root}"
+
+[launch.ids.drivers.travel-low]
+summary = "tools/id_caps_proof.py travel-low: the same dimension with no block id above 4,095: the player travels into it"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "travel-low"]
+cwd = "{root}"
+
+[launch.ids.drivers.draw]
+summary = "tools/id_caps_proof.py draw: the probe states drawn by the game's own renderer, with screenshots among its 256 heights and above them, where it draws nothing"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "draw"]
+cwd = "{root}"
+
+[launch.ids.drivers.draw-top]
+summary = "tools/id_caps_proof.py draw-top: the same with both registries full and the probe the last block"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "draw-top"]
+cwd = "{root}"
+
+[launch.ids.drivers.baseline]
+summary = "tools/id_caps_proof.py baseline: the same login without the filler, for its time and bytes"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "baseline"]
+cwd = "{root}"
+
+# The ids launch with Quadrature on the client, which draws every height of a cubic world, so the client takes no
+# skip property. Quadrature comes from the set, or from another commit with wb play --with quadrature=<ref>.
+[launch.ids-quadrature]
+members = ["cubature:mod@both", "cubature:lab-observer@both", "modularui@both", "quadrature:mod@client"]
+runtime = "cleanroom"
+base = "cubature:standalone"
+
+[launch.ids-quadrature.params]
+seed = 8675309
+
+[launch.ids-quadrature.drivers.gate]
+summary = "tools/id_caps_proof.py gate: the caps mixin reaches GameData before it initialises, with Quadrature on the client"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "gate"]
+cwd = "{root}"
+
+[launch.ids-quadrature.drivers.draw]
+summary = "tools/id_caps_proof.py draw: the probe states drawn by Quadrature, with screenshots among the game's 256 heights and above them"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "draw"]
+cwd = "{root}"
+
+[launch.ids-quadrature.drivers.draw-top]
+summary = "tools/id_caps_proof.py draw-top: the same with both registries full and the probe the last block"
+command = ["{python}", "{root}/tools/id_caps_proof.py", "draw-top"]
+cwd = "{root}"
+
+# What Cubature adds to any launch it is a member of: the line that says why the game refused to start.
+[launch.member]
+failures = ["cannot start without .*"]
+
+# The kinds proof's launch: Cubature and its lab observer on the standalone world, with Quadrature drawing the client,
+# so the server is a dedicated one and the client joins it over TCP as a remote client does. Its tours
+# (lab/tours/kinds-*.json) run the lab's cubiclabkinds steps as the server commands of their views; the player is left
+# in the server's game mode, since a step breaks a block as a survival player does.
+[launch.kinds]
+members = ["cubature:mod@both", "cubature:lab-observer@both", "quadrature:mod@client"]
+runtime = "cleanroom"
+base = "cubature:standalone"
+
+[launch.kinds.params]
+seed = 8675309
+
+# The same steps in single player: the client alone on its own integrated server, which has no console for a tour to
+# use. The driver writes the lab client's plan from the tours. Two games, each a session of its own, on one instance:
+# wb play cubature:kinds --driver single-place --desktop hidden --name <instance>, then --driver single-verify.
+[launch.kinds.drivers.single-place]
+summary = "tools/kinds_single.py place: a new single-player world, the place tour's steps, and the world opened again"
+command = ["{python}", "{root}/tools/kinds_single.py", "place"]
+cwd = "{root}"
+
+[launch.kinds.drivers.single-verify]
+summary = "tools/kinds_single.py verify: a second game opens that world and plays the verify tour's steps"
+command = ["{python}", "{root}/tools/kinds_single.py", "verify"]
+cwd = "{root}"
+
+[launch.kinds.tour]
+setup = ["gamerule spawnRadius 0", "gamerule doDaylightCycle false", "time set 6000", "weather clear 1000000"]
+client_jvm = ["-Dcubiclab.tour=true", "-Dcubiclab.tourStillTicks=200", "-Dcubiclab.tourLimitTicks=300"]
+captured = "CUBICLAB_TOUR_CAPTURED"
+spectator = false

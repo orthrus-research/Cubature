@@ -1,0 +1,52 @@
+plugins {
+    id 'java'
+    id 'com.cleanroommc.cleanroomgradle'
+    id 'set.cleanroom'
+}
+// The lab is a separate mod, built and checked with Cubature but never shipped with it. It shares Cubature's version
+// (and its -DEV label) and compiles against this build's mod JAR, deobfuscated. -PcubicArtifact=<frozen.jar> builds
+// it against another Cubature JAR instead.
+group = 'cc.orthrus.cubature'
+version = rootProject.version
+base { archivesName = 'cubature-lab' }
+def cubicJar = providers.gradleProperty('cubicArtifact').map { files(it) }.getOrElse(files(rootProject.tasks.named('reobfJar')))
+def targetJava = set.platform().java as int
+java { toolchain { languageVersion = JavaLanguageVersion.of(targetJava) }; withSourcesJar() }
+repositories {
+    mavenCentral()
+}
+dependencies {
+    implementation cleanroom.userdev(cleanroom_version)
+    compileOnly deobf(cubicJar)
+    testImplementation libs.junit
+}
+// CleanMix's shadow member mappings, merged by the convention's compile options; the reobf map needs both.
+def mixinMappings = set.mixinMappings()
+tasks.named('reobfJar') {
+    dependsOn tasks.compileJava
+    map.setFrom(mixinMappings)
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+// CleanroomGradle names the injection refmap from cg.userdev.refmap, a build-wide property that is Cubature's
+// (gradle.properties); a subproject's own gradle.properties is not read for it. The lab's Mixin configurations name
+// cubiclab.mixins.refmap.json, so the lab's compile writes that file instead.
+tasks.named('compileJava', JavaCompile) { compile ->
+    def refmaps = compile.options.compilerArgumentProviders.findAll { it.hasProperty('refmap') && it.hasProperty('mappings') }
+    if (refmaps.size() != 1) throw new GradleException("Expected CleanroomGradle's one refmap argument on ${compile.path}, found ${refmaps.size()}")
+    refmaps[0].refmap.set(compile.destinationDirectory.file('cubiclab.mixins.refmap.json'))
+}
+jar {
+    archiveClassifier = 'mcp'
+    manifest {
+        attributes('MixinConnector': 'io.github.opencubicchunks.cubicchunks.lab.LabMixinConnector',
+            'Implementation-Version': project.version)
+        attributes('ModType': 'CRL')
+    }
+    from(rootProject.file('license.txt')) { into 'META-INF/licenses/cubature-lab' }
+}
+tasks.named('test') {
+    useJUnit()
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(targetJava) }
+}
+configurations.testCompileOnly.extendsFrom(configurations.compileOnly)
+configurations.testRuntimeOnly.extendsFrom(configurations.compileOnly)

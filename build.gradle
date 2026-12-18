@@ -1,0 +1,227 @@
+plugins {
+    id 'java'
+    id 'com.cleanroommc.cleanroomgradle'
+    id 'set.cleanroom'
+}
+
+// The platform (Java, Cleanroom, the JDK builds) comes from the set, which set.base reads and checks the JDK
+// against; set.cleanroom sets cleanroom_version from it and sorts CleanMix's compatibility table.
+
+group = 'cc.orthrus.cubature'
+// The version is gradle.properties' version, which the lab shares. -PcubicDevBuild labels a development build:
+// "-DEV" in the version and JAR name, "(DEV build)" in the mod list.
+def devBuild = providers.gradleProperty('cubicDevBuild').isPresent()
+version = devBuild ? "${version}-DEV".toString() : version
+def modDisplayName = devBuild ? 'Cubature (DEV build)' : 'Cubature'
+def targetJava = set.platform().java as int  // the release Cubature's classes are compiled for; verifyReobfJar checks it
+// cubature-<version>.jar is the mod, -mcp.jar the same classes with development (MCP) names, -sources.jar its sources.
+base { archivesName = 'cubature' }
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(targetJava) }
+    withSourcesJar()
+}
+sourceSets {
+    buildSupport {
+        java.srcDirs = ['src/buildSupport/java']
+    }
+    main {
+        java.srcDirs = ['src/main/java', 'CubicChunksAPI/src/main/java']
+        resources.srcDirs = ['src/main/resources', 'CubicChunksAPI/src/main/resources']
+    }
+    test {
+        // Every test source compiles and runs; exclude one here only with the reason.
+        java.srcDirs = ['src/test/java']
+    }
+}
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://maven.daporkchop.net/'
+        content { includeGroup 'io.github.opencubicchunks' }
+    }
+}
+configurations {
+    embeddedLibraries
+    implementation.extendsFrom(embeddedLibraries)
+}
+dependencies {
+    implementation cleanroom.userdev(cleanroom_version)
+    buildSupportCompileOnly libs.jsr305
+    compileOnly libs.jsr305
+    compileOnly sourceSets.buildSupport.output
+    // The legacy flow-noise embed is unused by both the mod and its API.
+    embeddedLibraries(libs.regionlib) { transitive = false }
+    testImplementation libs.junit
+}
+// CleanMix's shadow and overwrite member mappings, merged by the convention's compile options, join the loader
+// mappings so the production JAR renames both sets.
+def mixinMappings = set.mixinMappings()
+tasks.named('reobfJar') {
+    dependsOn tasks.compileJava
+    map.setFrom(mixinMappings)
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+tasks.register('verifyEmbeddedLibraries') {
+    def embedded = configurations.embeddedLibraries
+    inputs.files(embedded)
+    doLast {
+        def regionlib = embedded.singleFile
+        def digest = java.security.MessageDigest.getInstance('SHA-256').digest(regionlib.bytes).encodeHex().toString()
+        assert digest == '9b4d0f3c6dcb26694f7d347e2ddd4166d76db98f2c9df0dd500add2fd8aa71cd': 'RegionLib artifact differs from the verified maintainer publication'
+    }
+}
+tasks.named('compileJava') { dependsOn tasks.named('verifyEmbeddedLibraries') }
+// FML reads a mod's version from @Mod, then from version.properties, and warns before it falls back to mcmod.info.
+// The version is the build's, so it goes in version.properties rather than in a source constant.
+def versionText = project.version.toString()
+def versionProperties = tasks.register('versionProperties') {
+    def out = layout.buildDirectory.dir('generated/version')
+    inputs.property('version', versionText)
+    outputs.dir(out)
+    doLast {
+        out.get().file('version.properties').asFile.setText("cubicchunks.version=${versionText}\n", 'UTF-8')
+    }
+}
+processResources {
+    inputs.property('version', versionText)
+    inputs.property('modDisplayName', modDisplayName)
+    from(versionProperties)
+    filesMatching('mcmod.info') {
+        filter { it.replace('%%VERSION%%', versionText).replace('%%NAME%%', modDisplayName) }
+    }
+    exclude 'log4j2.xml', 'assets/cubicchunks/logo.png'
+}
+jar {
+    archiveClassifier = 'mcp'
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    exclude 'assets/cubicchunks/logo.png'
+    from({ configurations.embeddedLibraries.collect { zipTree(it) } }) {
+        exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
+    }
+    manifest {
+        attributes('Implementation-Title': 'Cubature',
+                   'Implementation-Version': project.version,
+                   'Implementation-Vendor': 'OpenCubicChunks contributors and Orthrus Research',
+                   'FMLCorePlugin': 'io.github.opencubicchunks.cubicchunks.core.asm.coremod.CubicChunksCoreMod',
+                   'FMLCorePluginContainsFMLMod': 'true',
+                   'ForceLoadAsMod': 'true',
+                   'MixinConnector': 'io.github.opencubicchunks.cubicchunks.core.asm.CubicChunksMixinConnector')
+        attributes('ModType': 'CRL')
+    }
+}
+
+// Source recipients need the same component terms and modification notices as binary recipients.
+['jar', 'sourcesJar'].each { taskName ->
+    tasks.named(taskName, Jar) {
+        from('license.txt') { into 'META-INF/licenses/cubicchunks' }
+        from('licenses') { into 'META-INF/licenses' }
+        from('NOTICE.md')
+        from('MODIFICATIONS.md')
+    }
+}
+def testLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(targetJava) }
+tasks.named('test') {
+    useJUnit()
+    javaLauncher = testLauncher
+    // Two tests set final World fields on a world made without a constructor; Java 26 warns and a later one blocks it.
+    if (targetJava >= 26) jvmArgs '--enable-final-field-mutation=ALL-UNNAMED'
+    doFirst { logger.lifecycle("Focused regressions use Java ${javaLauncher.get().metadata.languageVersion}") }
+}
+
+// The focused tests compile and run against the same named Minecraft and Mixin APIs as the mod; the storage
+// regressions exercise the actual named Minecraft Tuple class without booting a world.
+configurations.testCompileOnly.extendsFrom(configurations.compileOnly)
+configurations.testRuntimeOnly.extendsFrom(configurations.compileOnly)
+tasks.register('queuedCubeHashDiagnostic', JavaExec) {
+    description = 'Export synthetic queue-key hash distributions; this is not a runtime benchmark.'
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.opencubicchunks.cubicchunks.core.server.chunkio.async.forge.QueuedCubeHashDiagnostic'
+    javaLauncher = testLauncher
+}
+
+tasks.register('heightMapAllocationDiagnostic', JavaExec) {
+    description = 'Compare heightmap serialization allocations with the previous buffer sizing.'
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.opencubicchunks.cubicchunks.core.world.TestServerHeightMapSerialization'
+    javaLauncher = testLauncher
+}
+
+tasks.register('verifyReobfJar') {
+    description = 'Check distributable class versions, embedded libraries, API names and Mixin resources.'
+    group = 'verification'
+    def reobfFiles = files(tasks.named('reobfJar'))
+    inputs.files(reobfFiles)
+    inputs.file(mixinMappings)
+    inputs.property('version', versionText)
+    doLast {
+        def artifact = reobfFiles.singleFile
+        new java.util.zip.ZipFile(artifact).withCloseable { archive ->
+            def entries = archive.entries().toList()
+            def names = entries.collect { it.name } as Set
+            assert names.contains('cubicchunks/regionlib/impl/save/SaveSection3D.class'): 'Missing RegionLib'
+            assert names.contains('META-INF/licenses/regionlib/LICENSE.txt'): 'Missing RegionLib license'
+            assert !names.any { it.startsWith('org/spongepowered/asm/') }: 'Do not bundle Mixin'
+            assert !names.any { it.startsWith('mcp/') }: 'Compile support must not ship'
+            def ownClasses = entries.findAll {
+                it.name.startsWith('io/github/opencubicchunks/') && it.name.endsWith('.class')
+            }
+            def expectedMajor = targetJava + 44
+            ownClasses.each { entry ->
+                archive.getInputStream(entry).withCloseable { raw ->
+                    def data = new DataInputStream(raw)
+                    data.readInt()
+                    data.readUnsignedShort()
+                    assert data.readUnsignedShort() == expectedMajor: "Wrong bytecode target: ${entry.name}"
+                }
+            }
+            def json = new groovy.json.JsonSlurper()
+            def configs = entries.findAll { it.name.startsWith('cubicchunks.mixins.') && it.name.endsWith('.json') && !it.name.contains('refmap') }
+            assert configs.size() == 5: 'Expected the five Mixin configurations CubicChunksMixinConnector registers'
+            configs.each { entry ->
+                def config = json.parse(archive.getInputStream(entry))
+                assert names.contains(config.refmap): "Missing refmap ${config.refmap}"
+                ['mixins', 'client', 'server'].each { side ->
+                    (config[side] ?: []).each { name ->
+                        def mixinClass = "${config.package}.${name}"
+                        assert names.contains(mixinClass.replace('.', '/') + '.class'): "Missing Mixin ${mixinClass}"
+                    }
+                }
+            }
+            def versionEntry = archive.getEntry('version.properties')
+            assert versionEntry: 'Missing version.properties: FML would warn and fall back to mcmod.info'
+            def versions = new Properties()
+            archive.getInputStream(versionEntry).withCloseable { versions.load(it) }
+            assert versions.getProperty('cubicchunks.version') == versionText: 'version.properties names another version'
+            def compatibility = json.parse(archive.getInputStream(archive.getEntry('cleanmix_version_compatibility.json'))).keySet() as List
+            assert compatibility == compatibility.toSorted(): 'CleanMix compatibility table is not in key order, so the JAR depends on the build machine'
+            def refmap = json.parse(archive.getInputStream(archive.getEntry('cubicchunks.mixins.refmap.json')))
+            assert refmap.mappings && refmap.mappings.size() > 50: 'Empty or incomplete Mixin refmap'
+            // A valid refmap does not prove that shadow and overwrite members in the packaged classes were renamed.
+            def members = mixinMappings.get().asFile.readLines('UTF-8')
+                    .findAll { it.startsWith('io/github/opencubicchunks/') }
+                    .collect { it.trim().split(/\s+/) }
+                    .findAll { it.length == 3 || it.length == 4 }
+            assert members.size() > 100: 'No shadow or overwrite member mappings were emitted'
+            members.groupBy { it[0] }.each { owner, mapped ->
+                def node = new org.objectweb.asm.tree.ClassNode()
+                new org.objectweb.asm.ClassReader(archive.getInputStream(archive.getEntry(owner + '.class'))).accept(node, 0)
+                mapped.each { m ->
+                    assert m.length == 3 ? node.fields.any { it.name == m[2] }
+                            : node.methods.any { it.name == m[3] && it.desc == m[2] }: "Unmapped Mixin member: ${m.join(' ')}"
+                }
+            }
+            def api = new org.objectweb.asm.tree.ClassNode()
+            new org.objectweb.asm.ClassReader(archive.getInputStream(archive.getEntry('io/github/opencubicchunks/cubicchunks/api/world/IColumn.class'))).accept(api, 0)
+            assert api.methods.any { it.name == 'getHeightValue' && it.desc == '(II)I' }: 'Remapping changed the public IColumn API'
+            assert !api.methods.any { it.name == 'func_76611_b' }: 'Vanilla name leaked into IColumn API'
+            logger.lifecycle("Verified ${artifact.name}: ${ownClasses.size()} mod/API classes, Java ${expectedMajor - 44}, ${configs.size()} Mixin configs, ${refmap.mappings.size()} refmap classes, ${members.size()} renamed Mixin members.")
+        }
+    }
+}
+tasks.named('check') { dependsOn tasks.named('verifyReobfJar') }

@@ -1,0 +1,51 @@
+{
+    "required": false,
+    "package": "io.github.opencubicchunks.cubicchunks.core.asm.mixin.fixes",
+    "refmap": "cubicchunks.mixins.refmap.json",
+    "compatibilityLevel": "JAVA_25",
+    "minVersion": "0.8",
+    "mixinextras": {"minVersion": "0.5.6"},
+    "overwrites": {
+        "conformVisibility": true
+    },
+    "mixins": [
+        "common.EntityBat_AiHeightLimit",
+        "common.MixinBiomeTemperatureConfig",
+        "common.MixinBlockBeaconAsyncUpdate",
+        "common.MixinBlockChorusFlower",
+        "common.MixinBlockFalling_HeightLimits",
+        "common.MixinBlockGrass",
+        "common.MixinBlockLilyPad_HeightLimits",
+        "common.MixinBlockMushroom",
+        "common.MixinBlockPortal_Size_HeightLimits",
+        "common.MixinBlockSkull_WitherSpawnLimits",
+        "common.MixinBlockStaticLiquid",
+        "common.MixinEntityBoat",
+        "common.MixinEntityFallingBlock_HeightLimits",
+        "common.MixinEntityLivingBase",
+        "common.MixinEntityMinecart_KillFix",
+        "common.MixinEntitySnowman_MeltBiome",
+        "common.MixinItemChorusFruit",
+        "common.MixinNetHandlerPlayServer",
+        "common.MixinPacketBufferBlockPosWrite",
+        "common.MixinPathNavigateGround",
+        "common.MixinRandomPositionGenerator",
+        "common.MixinTeleporter",
+        "common.MixinWalkNodeProcessor_HeightLimit",
+        "common.MixinWorld",
+        "common.isblockloaded.MixinEntity",
+        "common.worldgen.MixinWorldGenBigMushroom",
+        "common.worldgen.tree.MixinWorldGenCanopyTree",
+        "common.worldgen.tree.MixinWorldGenHugeTrees",
+        "common.worldgen.tree.MixinWorldGenTaiga2",
+        "common.worldgen.tree.MixinWorldGenTree_BirchSavanna",
+        "common.worldgen.tree.MixinWorldGenTrees"
+    ],
+    "client": [
+        "client.MixinEntityRenderer_RainBiome",
+        "client.MixinEntity_PrepareSpawn",
+        "client.MixinEntityPlayerSP",
+        "client.isblockloaded.MixinEntity"
+    ],
+    "server": []
+}

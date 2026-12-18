@@ -1,0 +1,24 @@
+{
+    "required": true,
+    "package": "io.github.opencubicchunks.cubicchunks.core.asm.mixin.selectable",
+    "refmap": "cubicchunks.mixins.refmap.json",
+    "compatibilityLevel": "JAVA_25",
+    "minVersion": "0.8",
+    "mixinextras": {"minVersion": "0.5.6"},
+    "injectors": {
+        "defaultRequire": 1
+    },
+    "overwrites": {
+        "conformVisibility": true
+    },
+    "mixins": [
+        "common.MixinChunkCache",
+        "common.MixinWorld_SlowCollisionCheck"
+    ],
+    "client": [
+        "client.IGuiVideoSettings",
+        "client.MixinChunkCache_Cubic",
+        "client.vertviewdist.MixinEntityRenderer"
+    ],
+    "server": []
+}

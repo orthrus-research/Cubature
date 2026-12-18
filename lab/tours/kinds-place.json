@@ -1,0 +1,38 @@
+{
+ "views": [
+  {
+   "label": "wall",
+   "x": 64.5,
+   "y": 200,
+   "z": 56.5,
+   "yaw": 0.0,
+   "pitch": 5,
+   "commands": [
+    "gamemode 1 {player}",
+    "cubiclabkinds wall"
+   ]
+  },
+  {
+   "label": "light",
+   "x": 96.5,
+   "y": 200,
+   "z": 61.5,
+   "yaw": 0.0,
+   "pitch": 15,
+   "commands": [
+    "cubiclabkinds light"
+   ]
+  },
+  {
+   "label": "props",
+   "x": 128.5,
+   "y": 200,
+   "z": 61.5,
+   "yaw": 0.0,
+   "pitch": 15,
+   "commands": [
+    "cubiclabkinds props"
+   ]
+  }
+ ]
+}

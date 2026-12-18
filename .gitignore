@@ -1,0 +1,33 @@
+# Build outputs of the root project and the lab
+build/
+.gradle/
+bin/
+out/
+run/
+logs/
+.mixin.out/
+# Workbench's marker for the set a worktree builds against
+.set
+
+# Python tools
+__pycache__/
+*.py[cod]
+
+# Logs and JVM crash and heap dumps
+*.log
+*.hprof
+
+# Editors; the shared code style in .idea/codeStyles/ is kept
+.idea/*
+!.idea/codeStyles/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+.vscode/
+
+# Operating systems
+.DS_Store
+Thumbs.db
