@@ -94,17 +94,17 @@ Compatibility is a contract:
 
 ## Building from source
 
-You need JDK 26 (the project builds with Temurin 26.0.2.1+1) and Git; the Gradle wrapper fetches Gradle.
+You need JDK 26 (the project builds with Temurin 26.0.2.1+1); the Gradle wrapper fetches Gradle.
 The platform (the JDK, Cleanroom, CleanroomGradle and the build plugins) comes from
 [orthrus-set](https://github.com/orthrus-research/orthrus-set), the shared build settings of Orthrus
 Research's mods. This repository commits a `set.pin` naming the revision of the Set to use, so a plain
-clone builds with one command, and Gradle clones that revision into its user home by itself (this needs Git):
+clone builds with one command, and Gradle downloads that revision into its user home by itself:
 
 ```sh
 ./gradlew build
 ```
 
-To build against a clone of the Set of your own instead, pass it with `-Pset.dir`:
+To build against a clone of the Set of your own instead (this needs Git), pass it with `-Pset.dir`:
 
 ```sh
 git clone https://github.com/orthrus-research/orthrus-set.git ../orthrus-set
