@@ -97,15 +97,21 @@ Compatibility is a contract:
 You need JDK 26 (the project builds with Temurin 26.0.2.1+1) and Git; the Gradle wrapper fetches Gradle.
 The platform (the JDK, Cleanroom, CleanroomGradle and the build plugins) comes from
 [orthrus-set](https://github.com/orthrus-research/orthrus-set), the shared build settings of Orthrus
-Research's mods. Clone it beside this repository and pass it to the build:
+Research's mods. This repository commits a `set.pin` naming the revision of the Set to use, so a plain
+clone builds with one command, and Gradle clones that revision into its user home by itself (this needs Git):
+
+```sh
+./gradlew build
+```
+
+To build against a clone of the Set of your own instead, pass it with `-Pset.dir`:
 
 ```sh
 git clone https://github.com/orthrus-research/orthrus-set.git ../orthrus-set
 ./gradlew build -Pset.dir=../orthrus-set
 ```
 
-Once this repository commits a `set.pin` naming a revision of the Set, a plain `./gradlew build` clones
-that revision into the Gradle user home by itself. Use `gradlew.bat` on Windows.
+Use `gradlew.bat` on Windows.
 
 `./gradlew build` compiles Cubature and runs its focused regressions on Java 26, checks the mod JAR
 (class versions, the embedded RegionLib, the Mixin configurations and the remapped names), and builds
