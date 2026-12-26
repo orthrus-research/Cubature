@@ -1,0 +1,52 @@
+orthlib-storage
+Copyright 2026 Orthrus Research and OrthLib contributors
+Licensed under the Apache License, Version 2.0; the license text is in LICENSE.txt.
+
+Upstream project: https://github.com/orthrus-research/OrthLib (subproject storage, package dev.orthlib.storage)
+Source commit: fc9fee351fef1542b83b752bddf37c0d13049957
+Artifact: orthlib-storage-0.7.0-dev.1.jar
+Artifact SHA-256: 3abce3668b0e60d2fbae02a7063253e3cbcf92528224e673bd1eba35ff91287a
+
+The build embeds the library's classes unchanged. The storage dictionaries in
+assets/cubicchunks/storage/ are Cubature's own data, not part of the library.
+
+The following is reproduced from OrthLib's NOTICE at the source commit above.
+
+The storage library's zstd encoder (storage/src/main/java/dev/orthlib/storage/zstd/)
+ports algorithms from Zstandard (libzstd) 1.6.0, which is dual-licensed BSD or
+GPLv2; OrthLib takes it under the BSD licence. The ported parts are the FSE table
+construction, table log choice and table description, the Huffman weight coding,
+the lazy match finder's gain rules, and the order of the sequence bitstream; the
+files that carry them say so. (The FSE count normalisation is our own.) They
+remain under Zstandard's licence:
+
+    BSD License
+
+    For Zstandard software
+
+    Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+
+    Redistribution and use in source and binary forms, with or without modification,
+    are permitted provided that the following conditions are met:
+
+     * Redistributions of source code must retain the above copyright notice, this
+       list of conditions and the following disclaimer.
+
+     * Redistributions in binary form must reproduce the above copyright notice,
+       this list of conditions and the following disclaimer in the documentation
+       and/or other materials provided with the distribution.
+
+     * Neither the name Facebook, nor Meta, nor the names of its contributors may
+       be used to endorse or promote products derived from this software without
+       specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+    ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+    WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+    DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+    ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+    (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+    LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+    ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

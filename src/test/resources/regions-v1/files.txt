@@ -1,0 +1,8 @@
+columns/-2.0.region
+cubes/0.0.0.region
+cubes/0.-1.1.region
+cubes/0.-1.2.region
+cubes/1.-1.3.region
+region-dicts/039d1e3033d75fb1fdc82ba39cf205cecd3c781cace10670997ad42815da2b24.dict
+region-dicts/2da5d2b6eb14264e879319db860953ad2d433c8dc11a43648a9f22d2f2db8682.dict
+regions.manifest

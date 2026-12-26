@@ -1,0 +1,104 @@
+{
+ "views": [
+  {
+   "label": "rejoin",
+   "x": 64.5,
+   "y": 200,
+   "z": 56.5,
+   "yaw": 0.0,
+   "pitch": 5,
+   "commands": [
+    "gamemode 1 {player}",
+    "cubiclabkinds rejoin"
+   ]
+  },
+  {
+   "label": "break",
+   "x": 160.5,
+   "y": 200,
+   "z": 62.5,
+   "yaw": 0.0,
+   "pitch": 15,
+   "commands": [
+    "cubiclabkinds break"
+   ]
+  },
+  {
+   "label": "movers",
+   "x": 192.5,
+   "y": 200,
+   "z": 59.5,
+   "yaw": 0.0,
+   "pitch": 15,
+   "commands": [
+    "cubiclabkinds movers"
+   ]
+  },
+  {
+   "label": "wire",
+   "x": 224.5,
+   "y": 200,
+   "z": 62.5,
+   "yaw": 0.0,
+   "pitch": 15,
+   "commands": [
+    "cubiclabkinds wire"
+   ]
+  },
+  {
+   "label": "dig",
+   "x": 256.5,
+   "y": 200,
+   "z": 62.5,
+   "yaw": 0.0,
+   "pitch": 15,
+   "commands": [
+    "cubiclabkinds dig"
+   ]
+  },
+  {
+   "label": "spawn",
+   "x": 288.5,
+   "y": 200,
+   "z": 62.5,
+   "yaw": 0.0,
+   "pitch": 15,
+   "commands": [
+    "cubiclabkinds spawn"
+   ]
+  },
+  {
+   "label": "multi",
+   "x": 320.5,
+   "y": 200,
+   "z": 62.5,
+   "yaw": 0.0,
+   "pitch": 15,
+   "commands": [
+    "cubiclabkinds multi"
+   ]
+  },
+  {
+   "label": "rekind",
+   "x": 320.5,
+   "y": 200,
+   "z": 52.5,
+   "yaw": 0.0,
+   "pitch": 15,
+   "commands": [
+    "cubiclabkinds rekind"
+   ]
+  },
+  {
+   "label": "burst",
+   "x": 352.5,
+   "y": 200,
+   "z": 67.5,
+   "yaw": 180.0,
+   "pitch": 15,
+   "commands": [
+    "cubiclabkinds burst"
+   ]
+  }
+ ]
+}
