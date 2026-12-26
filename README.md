@@ -16,9 +16,10 @@ Cubature is not an official OpenCubicChunks release and implies no endorsement b
 
 ## Status
 
-Research preview: public for study and testing. No release with JARs is on GitHub yet; build from
-source. CubicChunks identities are kept, but its save format is not: Cubature has one cube format,
-format 2, and refuses a cubic world saved by CubicChunks or an earlier Cubature
+Research preview: public for study and testing. Pre-releases, when there are any, are on the
+[releases page](https://github.com/orthrus-research/Cubature/releases); otherwise build from source.
+CubicChunks identities are kept, but its save format is not: Cubature has one cube format, format 2,
+and refuses a cubic world saved by CubicChunks or an earlier Cubature
 ([MODIFICATIONS.md](MODIFICATIONS.md), [docs/BLOCK-WORDS.md](docs/BLOCK-WORDS.md#save)). No release
 yet promises compatibility with later ones.
 
@@ -116,8 +117,8 @@ python -m pip install -r tools/requirements.txt
 python -B -m unittest discover -s tools -p "test_*.py"
 ```
 
-The build and the tool tests are the checks a change must pass; CI runs both on every pull request.
-Maintainers land changes with Workbench, which runs the same checks (they are listed in
+The build and the tool tests are the checks a change must pass; the `build` workflow runs both
+when someone starts it. Maintainers land changes with Workbench, which runs the same checks (they are listed in
 [project.toml](project.toml)), and also check changes to scheduling, storage, lighting or delivery in
 the game itself with the lab.
 
